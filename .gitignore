@@ -1,0 +1,7 @@
+# 只允許網站檔案，其他一律不上傳
+*
+!.gitignore
+!.nojekyll
+!index.html
+!pdf-reader.js
+!pdf-reader.LICENSE.txt

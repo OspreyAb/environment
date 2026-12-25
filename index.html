@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>事廢申報檢查</title>
+<meta name="description" content="事業廢棄物申報檢查。放入系統下載的檔案，看哪個月要改、改成多少。檔案只在你的瀏覽器裡讀取。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<style>
+:root{--ink:#16302b;--soft:#46605a;--line:#c9d8d3;--green:#006456;--pale:#e3f1ec;--red:#a5182c;--redbg:#fff0f0;--amber:#6b4500;--amberbg:#fff5d9;--fs:20px}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;background:#f3f6f4;color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;line-height:1.6;overflow-wrap:anywhere}
+main{max-width:62rem;margin:auto;padding:1rem}
+[hidden]{display:none!important}
+h1{font-size:1.7rem;margin:.6rem 0 .2rem;line-height:1.3}
+h2{font-size:1.35rem;margin:0 0 .5rem;line-height:1.35}
+h3{font-size:1.15rem;margin:0}
+p{margin:.35rem 0}
+.soft{color:var(--soft)}
+button,summary,.btn{font:inherit;font-weight:700;cursor:pointer}
+button,.btn{min-height:3rem;padding:.5rem 1.1rem;border-radius:.7rem;border:2px solid var(--green);background:#fff;color:var(--green);display:inline-block;text-decoration:none}
+button:hover,.btn:hover{background:var(--pale)}
+.main{background:var(--green);color:#fff}.main:hover{background:#004c41}
+:focus-visible{outline:4px solid #e09a00;outline-offset:3px}
+summary{padding:.7rem 0;color:var(--green);min-height:3rem}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+#local{background:#ffb938;color:#2f2000;text-align:center;font-weight:700;padding:.5rem 1rem}
+.box{background:#fff;border:1px solid var(--line);border-radius:1rem;padding:1.1rem;margin:1rem 0}
+#drop{border:4px dashed #6ea89b;text-align:center;padding:1.6rem 1rem}
+#drop.over{background:var(--pale);border-color:var(--green)}
+#pick{font-size:1.35rem;min-height:4.2rem;width:100%;max-width:26rem}
+.need{display:grid;gap:.6rem;margin:1rem 0 0;padding:0;list-style:none;text-align:left}
+.need li{display:grid;grid-template-columns:2.2rem 1fr;gap:.5rem;padding:.6rem .8rem;border-radius:.7rem;background:#f1f3f2}
+.need li.ok{background:var(--pale)}
+.need .mark{font-size:1.4rem;line-height:1.5;font-weight:700;text-align:center}
+.need .ok .mark{color:var(--green)}
+#msg div{background:var(--redbg);border-left:.5rem solid var(--red);padding:.7rem 1rem;margin:.6rem 0;border-radius:.5rem}
+#msg div.info{background:var(--amberbg);border-color:#d79600}
+.sum{border-radius:1rem;padding:1.1rem;margin:1rem 0;font-size:1.3rem;font-weight:700;background:var(--redbg);color:var(--red);border:3px solid var(--red)}
+.sum.good{background:var(--pale);color:#00493e;border-color:var(--green)}
+.sum.ask{background:var(--amberbg);color:var(--amber);border-color:#d79600}
+.sum p{font-size:1rem;font-weight:500;color:var(--ink)}
+section{margin:2rem 0}
+.card{background:#fff;border:1px solid var(--line);border-left:.6rem solid var(--red);border-radius:.8rem;padding:1rem;margin:1rem 0}
+.card.ask{border-left-color:#d79600}
+.card.later{border-left-color:#5b7f9b}
+.card.done{border-left-color:var(--green);background:#f0f5f3}
+.card.done .body{display:none}
+.top{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.tag{font-weight:700;padding:.1rem .7rem;border-radius:.4rem;color:#fff;background:#7a3b00}
+.tag.stock{background:#274f86}
+.item{border-top:1px solid var(--line);margin-top:.8rem;padding-top:.8rem}
+.change{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin:.5rem 0}
+.change div{padding:.3rem 1rem;border-radius:.6rem;background:#eceeed;min-width:8rem}
+.change small{display:block;font-size:.85rem}
+.change b{font-size:1.5rem;line-height:1.3}
+.change .to{background:#d8efe7;outline:3px solid var(--green)}
+.why{background:#f4f6f5;border-radius:.6rem;padding:.6rem .9rem}
+.warn{background:var(--amberbg);color:var(--amber);border-radius:.6rem;padding:.6rem .9rem;margin:.6rem 0}
+.act{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.8rem}
+.act button{flex:1 1 13rem}
+.key{display:inline-block;background:#edf1f0;border:1px solid #8fa7a0;border-radius:.4rem;padding:0 .5rem;font-weight:700}
+ol{padding-left:1.6rem;margin:.4rem 0}li{margin:.35rem 0}
+.months{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
+.months span{background:var(--redbg);border:1px solid #dba4ab;border-radius:.5rem;padding:.2rem .7rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem;font-variant-numeric:tabular-nums;margin-bottom:1.2rem}
+caption{text-align:left;font-weight:700;padding:.5rem 0}
+th,td{border-bottom:1px solid var(--line);padding:.4rem .5rem;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.x{background:#ffdfe2;color:var(--red);font-weight:700}
+footer{color:var(--soft);padding:1rem 0 3rem}
+.files li{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:1px solid var(--line);margin:0;padding:.4rem 0}
+.files{list-style:none;padding:0}
+@media(max-width:560px){table{font-size:.85rem}th,td{white-space:normal;padding:.4rem .25rem}td:first-child{white-space:nowrap}}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}.legend div{padding:.6rem 1rem;border-radius:.7rem}
+.lr{background:#ffdfe2;color:var(--red)}.la{background:#fff0bf;color:var(--amber)}
+.bar{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}.bar button[aria-pressed=true]{background:var(--green);color:#fff}
+.group{background:#fff;border:1px solid var(--line);border-radius:1rem;padding:1rem;margin:1rem 0}
+.grid{font-size:1rem;margin:0}.grid caption{font-size:1.2rem;padding:0 0 .6rem}.grid caption small{display:block;font-size:.85rem;font-weight:500;color:var(--soft)}
+.grid th,.grid td{padding:.25rem .4rem;text-align:center;white-space:normal}.grid th{background:var(--pale);padding:.6rem .4rem}
+.grid .mon{white-space:nowrap;text-align:left;font-weight:700}.grid .adv{text-align:left;width:40%;padding:.5rem .7rem}
+.num{border:0;background:none;color:inherit;font-weight:500;min-width:3rem;width:100%;padding:.3rem}
+table.plan td{white-space:normal}table.plan td:not(:first-child){white-space:nowrap}
+td.red{background:#ffdfe2;color:var(--red)}td.amber{background:#fff0bf;color:var(--amber)}.num.red,.num.amber{font-weight:700}
+.r{color:var(--red);font-weight:700}.y{color:var(--amber)}.g{color:var(--soft)}.s{font-weight:700;color:#1f4b70}
+.pickrow{display:block;margin:.6rem 0;font-weight:700}input,select,textarea{font:inherit;display:block;width:100%;max-width:26rem;min-height:3rem;padding:.4rem .8rem;border:2px solid #7f9f97;border-radius:.6rem;background:#fff;color:var(--ink);margin-top:.3rem}textarea{max-width:none}
+#tip{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);width:min(34rem,94vw);max-height:70vh;overflow:auto;background:#12362f;color:#fff;border-radius:1rem;padding:1rem 1.2rem;z-index:5;box-shadow:0 8px 30px #0006}#tip button{margin:.5rem .5rem 0 0}
+#big{border:4px solid var(--red);border-radius:1rem;padding:1.4rem;max-width:min(34rem,92vw);font:inherit;color:var(--ink)}#big::backdrop{background:#0008}#big button{width:100%}
+@media(max-width:700px){.grid,.grid tbody,.grid caption{display:block}.grid thead{display:none}.grid tr{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:.7rem;margin:.7rem 0;overflow:hidden}.grid .mon,.grid .adv{grid-column:1/-1;width:auto;background:#eef4f2;font-size:1.05rem;padding:.5rem .8rem}.grid td{border:0}.grid td[data-l]::before{content:attr(data-l);display:block;font-size:.85rem;padding-top:.3rem}.num{font-size:1.2rem;min-height:2.6rem}.group{padding:.7rem}.legend{grid-template-columns:1fr}}
+@media print{html{font-size:15px}body{background:#fff}header button,#step1,.act,.noprint,#local,footer{display:none!important}.card{break-inside:avoid}.card.done .body{display:block}}
+</style>
+</head>
+<body>
+<div id="local" hidden>本機測試版｜還沒有更新到網站上</div>
+<main>
+<header><b>門店環安自檢</b><button id="size" type="button">字放大</button></header>
+<h1>事廢申報檢查</h1>
+<p class="soft">把系統下載的檔案放進來，馬上告訴你哪個月要改、改成多少。</p>
+
+<div id="step1">
+<div class="box" id="drop">
+<button class="main" id="pick" type="button">選擇檔案</button>
+<p>可以一次選很多個，也可以直接拖到這裡</p>
+<input type="file" id="file" multiple accept=".xls,.xlsx,.htm,.html,.pdf" hidden>
+<ul class="need" id="need"></ul>
+</div>
+<div id="msg" role="alert"></div>
+<div id="plan"></div>
+<details id="fileBox" hidden><summary>看已放入的檔案</summary><ul class="files" id="files"></ul>
+<label class="pickrow">聯單是從幾月查起？<select id="r1"></select></label><label class="pickrow">查到幾月？<select id="r2"></select></label><p class="soft">查全年就不用改。沒查到的月份不會當作 0。</p></details>
+<details><summary>檔案要去哪裡下載？</summary>
+<div class="box">
+<p>到 <a href="https://waste.moenv.gov.tw/RWD/" target="_blank" rel="noopener">事業廢棄物申報系統</a> 登入，查詢後下載 Excel。<b>下載後不要打開修改，直接放進來。</b></p>
+<ol>
+<li><b>每月產出</b>：查「產出情形申報」，一個月下載一份。</li>
+<li><b>貯存</b>：進「廢棄物貯存情形申報」，按 <span class="key">申報查詢</span>，選 1 月到最近一個月，選 <span class="key">產生EXCEL檔</span>，再按 <span class="key">查詢</span>。</li>
+<li><b>聯單</b>：查整年的聯單，下載一份。</li>
+<li><b>勾稽表</b>：總公司或系統的勾稽 Excel。單獨放這份也能檢查。</li>
+<li><b>廢清書</b>：廢清書系統印出的 PDF（不是掃描檔）。放一次就會記在這台裝置上，下次不用再放。</li>
+</ol></div></details>
+<p><button id="demo" type="button">先看範例（假資料）</button></p>
+</div>
+
+<div id="result" hidden tabindex="-1"></div>
+<div id="tip" role="status" hidden></div>
+<dialog id="big"><h2>廢清書變更提醒</h2><p><b id="bigText"></b></p><p>請確認實際產出重量，並通知總公司評估辦理廢清書變更。</p><button class="main" id="bigOk" type="button">知道了</button></dialog>
+
+<details class="noprint"><summary>申報規則說明</summary>
+<div class="box">
+<p><b>聯單不能改。</b>清走後 3 天內會進系統。數字對不上時，只能檢查產出和暫存。</p>
+<p><b>先有產出，才能清走。</b>後面月份的產出，不能補前面月份的聯單。</p>
+<p><b>月底暫存怎麼算？</b>上月剩下 ＋ 本月產出 − 聯單清走 ＝ 月底暫存。沒清走的，要一直接到下個月。</p>
+<p><b>沒填的產出和暫存，先用 0 算。</b>沒有聯單，當作沒有清走。</p>
+<p><b>產出和貯存，下個月 5 號前一定要報。</b>例如 11 月的，12 月 5 號前要報。</p>
+<p><b>貯存只報有剩的廢棄物。</b>全店都沒有剩，才按「本月無貯存」。</p>
+<p><b>產出超過上限，照實填，並通知總公司。</b>超過 10% 以上，要評估辦理廢清書變更。</p>
+</div></details>
+<footer><p>檔案只在你的電腦或手機上讀取，不會上傳，也不會替你送出申報。廢清書的上限只記在你自己的瀏覽器。</p><p>結果是依檔案試算，修改前請先核對磅單和現場紀錄。</p><p id="ver">第 16 版　2026/12/25</p></footer>
+</main>
+
+<script id="core">
+// ───── 計算核心（不碰畫面，自動測試會直接執行這一段）─────
+const Core=(()=>{
+const S=1e7 // 重量以整數計算，避免小數誤差
+class Bad extends Error{}
+const need=(ok,msg)=>{if(!ok)throw new Bad(msg)}
+const fmt=n=>String(Math.round(n)/S)
+const mOf=(y,m)=>y*12+m-1
+const roc=m=>'民國 '+(Math.floor(m/12)-1911)+' 年 '+(m%12+1)+' 月'
+const short=m=>(m%12+1)+' 月'
+const dueText=m=>{const n=m+1;return (Math.floor(n/12)-1911)+' 年 '+(n%12+1)+' 月 5 日'}
+
+function weight(v,where){
+  const s=String(v??'').replace(/,/g,'').trim()
+  if(!s)return 0
+  need(/^\d*\.?\d+(e[+-]?\d+)?$/i.test(s)&&+s<1e7,where+' 的重量「'+s+'」看不懂')
+  return Math.round(+s*S)}
+function monthOf(v,where){
+  const s=String(v??'').trim()
+  if(/^\d{5}(\.\d+)?$/.test(s)){const d=new Date(Math.round((+s-25569)*864e5));return mOf(d.getUTCFullYear(),d.getUTCMonth()+1)}
+  const m=s.match(/^(\d{2,4})\s*[\/\-年.]\s*(\d{1,2})(?!\d)/)
+  need(m&&+m[2]>=1&&+m[2]<=12,where+' 的日期「'+s+'」看不懂')
+  return mOf(+m[1]+(+m[1]<1000?1911:0),+m[2])}
+
+// 讀檔：系統的 .xls 有兩種（HTML 表格、舊版 Excel），另支援 .xlsx
+async function readRows(buf){
+  const b=new Uint8Array(buf)
+  need(b.length>20,'檔案是空的')
+  if(b[0]===0x50&&b[1]===0x4b)return readXlsx(buf)
+  if(b[0]===0xd0&&b[1]===0xcf)return readXls(buf)
+  let enc=b[0]===0xff||b[1]===0?'utf-16le':'utf-8',html=new TextDecoder(enc).decode(b)
+  if(enc==='utf-8'&&html.includes('\ufffd'))html=new TextDecoder('big5').decode(b)
+  need(/<table/i.test(html),'這不是系統下載的 Excel 檔')
+  return [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(r=>[...r[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c=>unesc(c[1].replace(/<[^>]*>/g,''))))}
+function unesc(s){return s.replace(/&#(x[0-9a-f]+|\d+);/gi,(_,n)=>String.fromCodePoint(/^x/i.test(n)?parseInt(n.slice(1),16):+n)).replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim()}
+async function readXlsx(buf){
+  const d=new DataView(buf),u=i=>d.getUint16(i,true),l=i=>d.getUint32(i,true),dec=new TextDecoder()
+  let e=d.byteLength-22;while(e>0&&l(e)!==0x06054b50)e--
+  need(e>0,'檔案壞了，請重新下載')
+  const part={}
+  for(let i=0,p=l(e+16),n=u(e+10);i<n;i++){
+    const name=dec.decode(new Uint8Array(buf,p+46,u(p+28))),q=l(p+42)
+    if(/^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/.test(name)){
+      const st=q+30+u(q+26)+u(q+28);let data=buf.slice(st,st+l(p+20))
+      if(u(p+10)===8)data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()
+      part[name]=dec.decode(data)}
+    p+=46+u(p+28)+u(p+30)+u(p+32)}
+  const sheet=Object.keys(part).filter(k=>k.includes('sheet')&&k.includes('worksheets')).sort((a,b)=>a.match(/\d+/)-b.match(/\d+/))[0]
+  need(sheet,'檔案裡沒有表格')
+  const txt=x=>unesc([...x.replace(/<rPh[\s\S]*?<\/rPh>/g,'').matchAll(/<t(?:\s[^>]*)?>([^<]*)<\/t>/g)].map(a=>a[1]).join(''))
+  const ss=[...(part['xl/sharedStrings.xml']||'').matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(m=>txt(m[1]))
+  return [...part[sheet].matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)].map(r=>{const line=[]
+    for(const [,at,body] of r[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+      if(!body)continue
+      const col=[...at.match(/\br="([A-Z]+)/)[1]].reduce((n,c)=>26*n+c.charCodeAt(0)-64,0)-1,v=body.match(/<v[^>]*>([^<]*)<\/v>/)?.[1]
+      line[col]=at.includes('t="s"')?ss[v]:at.includes('inlineStr')?txt(body):unesc(v||'')}
+    return line})}
+function readXls(buf){
+  const bytes=new Uint8Array(buf),view=new DataView(buf),L=i=>view.getUint32(i,true),size=2**view.getUint16(30,true),dec=new TextDecoder('utf-16le')
+  need(size===512||size===4096,'檔案壞了，請重新下載')
+  const fat=[]
+  for(let n=0;n<Math.min(L(44),109);n++){const pos=(L(76+n*4)+1)*size;for(let i=0;i<size;i+=4)fat.push(L(pos+i))}
+  const chain=(first,len=bytes.length,src=bytes,tab=fat,bl=size,base=1)=>{
+    const out=[],seen=new Set()
+    for(let id=first;id<0xfffffff0&&out.length*bl<len;id=tab[id]){const o=(id+base)*bl;need(!seen.has(id)&&o<src.length,'檔案壞了，請重新下載');seen.add(id);out.push(src.slice(o,o+bl))}
+    const all=new Uint8Array(out.length*bl);out.forEach((a,i)=>all.set(a,i*bl));return all.slice(0,len)}
+  const dir=chain(L(48)),dv=new DataView(dir.buffer);let root,book
+  for(let i=0;i+128<=dir.length;i+=128){
+    const name=dec.decode(dir.slice(i,i+64)).split('\0')[0],ent=[dv.getUint32(i+116,true),dv.getUint32(i+120,true)]
+    if(dir[i+66]===5)root=ent
+    if(/^(Workbook|Book)$/i.test(name))book=ent}
+  need(book,'檔案裡沒有表格')
+  let bin
+  if(book[1]<4096){const mini=chain(L(60),L(64)*size);bin=chain(...book,chain(...root),new Uint32Array(mini.buffer),64,0)}else bin=chain(...book)
+  const v=new DataView(bin.buffer),u=i=>v.getUint16(i,true),w=i=>v.getUint32(i,true),rows=[],ss=[]
+  const rk=x=>{let n;if(x&2)n=(x|0)>>2;else{const t=new DataView(new ArrayBuffer(8));t.setUint32(4,x&~3,true);n=t.getFloat64(0,true)}return x&1?n/100:n}
+  const put=(r,c,x)=>{(rows[r]??=[])[c]=String(x??'').trim()}
+  let bof=0
+  for(let i=0;i+4<=bin.length;){
+    const type=u(i),n=u(i+2),p=i+4;i=p+n
+    if(type===0x809)bof++
+    if(type===0x2f)need(false,'檔案有密碼，請重新下載')
+    if(type===0xfc){
+      const count=w(p+4),ch=[[p+8,i]]
+      while(i+4<=bin.length&&u(i)===0x3c){const e=i+4+u(i+2);ch.push([i+4,e]);i=e}
+      let j=0,z=p+8
+      const next=()=>{need(++j<ch.length,'檔案壞了，請重新下載');z=ch[j][0]},byte=()=>{if(z===ch[j][1])next();return bin[z++]},word=()=>byte()+256*byte()
+      for(let k=0;k<count;k++){
+        const len=word(),f=byte(),rich=f&8?word():0,ext=f&4?word()+65536*word():0;let wide=f&1,s=''
+        for(let a=0;a<len;a++){if(z===ch[j][1]){next();wide=byte()&1}s+=String.fromCharCode(wide?word():byte())}
+        for(let t=0;t<ext+4*rich;t++)byte()
+        ss.push(s)}}
+    if(bof!==2)continue // 只讀第一張工作表
+    if(type===0xfd)put(u(p),u(p+2),ss[w(p+6)])
+    else if(type===0x203)put(u(p),u(p+2),v.getFloat64(p+6,true))
+    else if(type===0x27e)put(u(p),u(p+2),rk(w(p+6)))
+    else if(type===0xbd)for(let k=0,c=u(p+2);p+4+k*6+6<=i-2;k++)put(u(p),c+k,rk(w(p+6+k*6)))
+    else if(type===0x204){const len=u(p+6),f=bin[p+8];put(u(p),u(p+2),f&1?dec.decode(bin.slice(p+9,p+9+len*2)):String.fromCharCode(...bin.slice(p+9,p+9+len)))}
+    else if(type===6&&u(p+12)!==0xffff)put(u(p),u(p+2),v.getFloat64(p+6,true))}
+  return rows}
+
+const pad=x=>/^\d+$/.test(x)?String(x).padStart(6,'0'):String(x||'').trim()
+// 認出是哪一種檔案，轉成統一格式
+function parseFile(name,rows){
+  rows=[...rows].map(r=>r?[...r].map(x=>String(x??'').trim()):[])
+  const h=rows.findIndex(r=>r.includes('清運日期時間')||r.includes('廢棄物暫存重量')||r.includes('申報項目'))
+  need(h>=0,'認不出這個檔案。請放系統下載的產出、貯存、聯單或勾稽表')
+  const head=rows[h],col=t=>head.findIndex(x=>x.startsWith(t)),body=rows.slice(h+1).map((r,i)=>({r,at:'第 '+(h+i+2)+' 列'})).filter(x=>x.r.some(Boolean))
+  const get=(r,i)=>i<0?'':r[i]||''
+  if(head.includes('清運日期時間')){
+    const c={org:col('聯單編號_1'),y:col('聯單編號_2'),no:col('聯單編號_3'),site:col('事業機構名稱'),date:col('清運日期時間'),ok1:col('清除者確認'),ok2:col('中間處理者確認'),code:col('廢棄物代碼'),name:col('廢棄物名稱'),w:col('申報重量'),who:col('清除者名稱')}
+    need(c.no>=0&&c.code>=0&&c.w>=0,'聯單檔的欄位不完整，請重新下載')
+    const seen=new Set(),list=[]
+    for(const {r,at} of body){
+      const same=r.join('|');if(seen.has(same))continue;seen.add(same)
+      need(get(r,c.w),at+' 聯單沒有重量，請重新下載')
+      list.push({id:[get(r,c.org),get(r,c.y),get(r,c.no),get(r,c.code)].join('-'),no:get(r,c.no),org:get(r,c.org),site:get(r,c.site),m:monthOf(get(r,c.date),at),day:get(r,c.date).split(' ')[0],code:get(r,c.code),name:get(r,c.name),w:weight(get(r,c.w),at),ok:get(r,c.ok1)==='Y'&&get(r,c.ok2)==='Y',no2:get(r,c.ok1)==='N'||get(r,c.ok2)==='N',who:get(r,c.who)})}
+    return {type:'ship',name,list,orgs:[...new Set(list.map(x=>x.org).filter(Boolean))],months:[...new Set(list.map(x=>x.m))]}}
+  if(head.includes('廢棄物暫存重量')){
+    const c={date:col('申報日期時間'),proc:col('製程'),code:col('廢棄物代碼'),w:col('廢棄物暫存重量')},list=[],months=new Set
+    need(c.date>=0&&c.code>=0,'貯存檔的欄位不完整，請重新下載')
+    for(const {r,at} of body){
+      const m=monthOf(get(r,c.date),at),t=get(r,c.code);months.add(m)
+      if(!/^[A-Z]-\d{4}/.test(t))continue // 「0貯存」
+      list.push({m,code:t.slice(0,6),name:t.slice(7),proc:pad(get(r,c.proc).split(',')[0]),w:weight(get(r,c.w),at)})}
+    need(months.size,'這份貯存檔沒有資料')
+    return {type:'stock',name,list,orgs:[],months:[...months]}}
+  if(head[8]?.includes('最大月產生量')&&head[7]==='申報項目'){
+    const cols=head.map((x,i)=>/^\d{3,4}\/\d\d$/.test(x)?[i,monthOf(x,'標題')]:null).filter(Boolean),list=[],orgs=new Set,empty=x=>!x||x==='(空白)';let g={},site=''
+    need(cols.length,'勾稽表找不到月份')
+    for(const {r,at} of body){
+      if(r[0]&&/^[A-Z0-9]{6,}$/i.test(r[0]))orgs.add(r[0]);site=site||r[1]||''
+      if(r[2])g={proc:pad(r[2]),pname:r[3]||''}
+      if(r[5])g={...g,code:r[5],name:r[6]||''}
+      if(!/^[A-Z]-\d{4}$/.test(g.code||'')||!['產出','貯存','聯單'].includes(r[7]))continue
+      const max=empty(r[8])?null:weight(r[8],at),avg=empty(r[9])?null:weight(r[9],at)
+      for(const [i,m] of cols)if(!empty(r[i]))list.push({m,...g,item:r[7],max,avg,w:weight(r[i],at)})}
+    need(list.length,'勾稽表裡沒有數字')
+    return {type:'report',name,site,list,orgs:[...orgs],months:cols.map(x=>x[1])}}
+  const c={org:col('管制編號'),site:col('機構名稱'),proc:col('製程代碼'),pname:col('製程名稱'),item:col('申報項目'),kind:col('申報種類'),code:col('代碼'),name:col('代碼中文名稱'),date:col('申報時間'),w:col('申報重量'),max:col('最大月產生量'),avg:col('平均月產生量')}
+  need(c.date>=0&&c.w>=0&&c.code>=0,'產出檔的欄位不完整，請重新下載')
+  need(body.length,'這份產出檔沒有資料。那個月可能還沒申報')
+  const list=[],months=new Set,orgs=new Set;let site=''
+  for(const {r,at} of body){
+    if(get(r,c.org))orgs.add(get(r,c.org));site=get(r,c.site)||site
+    const m=monthOf(get(r,c.date),at);months.add(m)
+    if(get(r,c.item)!=='產出'||get(r,c.kind)!=='廢棄物')continue
+    list.push({m,proc:pad(get(r,c.proc)),pname:get(r,c.pname),code:get(r,c.code),name:get(r,c.name),w:weight(get(r,c.w),at),max:get(r,c.max)?weight(get(r,c.max),at):null,avg:get(r,c.avg)?weight(get(r,c.avg),at):null})}
+  return {type:'prod',name,list,site,orgs:[...orgs],months:[...months]}}
+
+// 讀廢清書 PDF 的文字（每頁一段）。只取核准量，不取個人資料
+function parsePlan(pages){
+  pages=pages.map(t=>t.replace(/([^\s\d]{2,}[:：︰])(?:\s+\1)+/g,'$1')) // 粗體標題會重複印
+  const all=pages.join('\n'),org=all.match(/事業管制編號\s*[︰:：]\s*([A-Z0-9]{8})\b/)?.[1]
+  const oldM=new Map,newM=new Map;let side='new',changed=false,seen=0,got=0
+  for(const page of pages){
+    if(/變更前後對照表/.test(page))changed=true
+    else if(/事業廢棄物清理計畫書\s+(?:事業廢棄物清理計畫書\s+)?事業管制編號/.test(page))side='new' // 對照表的續頁沒有標題，要沿用前一頁
+    seen+=(page.match(/※\s*製程\s*[:：︰]/g)||[]).length
+    const re=/變更(前|後)\s*\(新\)|※\s*製程\s*[:：︰]\s*(\d{6})\s*廢棄物\s*[:：︰]\s*([A-Z]-\d{4})\s*([^※]{0,80}?)\s*最大月總產生量\s*[:：︰]\s*([\d.,]+)\s*平均月總產生量\s*[:：︰]\s*([\d.,]+)/g
+    const hits=[...page.matchAll(re)]
+    hits.forEach((h,i)=>{
+      if(h[1]){side=h[1]==='前'?'old':'new';return}
+      got++
+      const block=page.slice(h.index,hits[i+1]?.index),room=block.match(/(\d+(?:\.\d+)?)\s*[(（]\s*立方或平/)?.[1]
+      const it={proc:h[2],code:h[3],name:h[4].replace(/\s+/g,''),max:weight(h[5],'廢清書'),avg:weight(h[6],'廢清書'),room:room||null}
+      ;(side==='old'?oldM:newM).set(it.proc+'|'+it.code,it)})}
+  if(!newM.size&&!oldM.size)throw new Bad(all.replace(/\s/g,'').length<50?'這份是掃描檔或照片，讀不到文字。請改放系統下載的廢清書 PDF，或在每項廢棄物下方自己填上限':'找不到「最大月總產生量」。請放完整的廢清書 PDF，不是核准證明或公文')
+  need(org,'廢清書裡找不到管制編號，請放完整的檔案')
+  const sort=m=>[...m.values()].sort((a,b)=>a.code+a.proc<b.code+b.proc?-1:1),now=sort(newM.size?newM:oldM),old=sort(oldM)
+  const same=JSON.stringify(now.map(x=>[x.proc,x.code,x.max,x.avg]))===JSON.stringify(old.map(x=>[x.proc,x.code,x.max,x.avg]))
+  return {org,missed:seen-got,site:(all.match(/事業名稱\s+(\S+)/)?.[1]||'').slice(0,60),valid:all.match(/[~～]\s*(\d{4}\/\d{1,2}\/\d{1,2})/)?.[1]||null,items:now,old:changed&&old.length&&newM.size&&!same?old:null}}
+
+// ── 逐月往後推算：聯單不動；空白按 0；上月剩下一定接到下個月 ──
+function forward(g,months,open,ctx){
+  let b=open;const rows=[],{pick,cap,L,late}=ctx,pk=pick[g.key]||{},cp=cap[g.key]??null
+  for(const m of months){
+    const C=ctx.cell(g,'prod',m),A=ctx.cell(g,'stock',m),ship=g.ship.get(m),d=ctx.inRange(m)?ship?.w||0:null
+    const c=C.v,a=A.v,max=ctx.limit(g,m,'max'),avg=ctx.limit(g,m,'avg')
+    const x={m,b,c,a,d,cb:C.missing,ab:A.missing,az:A.blank&&!A.missing,max,avg,ids:ship?.ids||[],c2:c,a2:a,red:[],amber:[],cell:{},say:[],state:'ok'}
+    const mark=(k,col)=>{if(x.cell[k]!=='red')x.cell[k]=col}
+    const bad=(k,t)=>{x.red.push(t);mark(k,'red')},warn=(k,t)=>{x.amber.push(t);mark(k,'amber')}
+    rows.push(x)
+    if(g.skip){x.state='skip';x.b=null;warn('ship',g.skip)}
+    else if(d===null){x.state='range';warn('ship','聯單沒有查到這個月，請補下載');b=a}
+    else if(m===L&&C.missing){ // 最新月份還沒報產出：只提示最低產出量，不亮紅底
+      x.state='wait';x.min=Math.max(0,d-b);x.a2=Math.max(0,b-d)
+      x.say.push(d>b?short(m)+'產出至少 '+fmt(x.min):b?'待申報。若沒有新產出，月底剩 '+fmt(b-d):'待申報')
+      if(late(m))warn('prod','申報期限 '+dueText(m)+'已過，請確認')
+      b=x.a2;continue}
+    else{
+      const left=b+c-d,made=d+a-b
+      if(left<0){
+        x.state='short';x.c2=d-b+a;x.a2=a
+        bad('prod','產出至少 '+fmt(d-b)+'，還差 '+fmt(-left))
+        if(a>0)x.red.push('月底若真的剩 '+fmt(a)+'，產出要填 '+fmt(x.c2))
+      }else if(left!==a){
+        if(pk[m]==='prod'&&made>=0){x.state='prod';x.c2=made;bad('prod','產出請填 '+fmt(made))}
+        else{
+          x.state='stock';x.a2=left;x.canProd=made>=0&&!A.missing
+          if(A.missing&&!late(m)){x.say.push('月底暫存要報 '+fmt(left))}
+          else{bad('stock','暫存量請填 '+fmt(left));if(x.canProd&&a>0)x.red.push('月底若真的剩 '+fmt(a)+'，產出要填 '+fmt(made))}
+          if(!c&&!d&&a<left&&!A.missing)x.red.push('上月剩 '+fmt(b)+'，本月沒有清運')}}
+      if(x.c2!==c&&max!==null&&x.c2>max)x.red.push('建議數字超過上限 '+fmt(max)+'，先通知總公司')
+      if(cp!==null&&x.a2>cp)bad('stock','超過貯存容量 '+fmt(x.a2-cp)+'，請通知總公司')
+      b=x.a2}
+    if(max!==null&&c>max){x.over=c-max;x.big=max===0||c*10>=max*11;bad('prod','產出超過上限 '+fmt(c-max)+'，核對磅單後通知總公司')}
+    else if(avg!==null&&c>avg)warn('prod','產出比平均高，請確認')
+    if(ship?.pend)warn('ship',ship.no2?'聯單對方不接受，請聯絡清運公司':'聯單對方還沒確認完')}
+  return rows}
+const changed=rows=>rows.filter(x=>x.state!=='wait'&&(x.c2!==x.c||x.a2!==x.a)).length
+
+// ── 少改幾個月的試算：聯單、總產出不變，產出 0～上限，暫存 0～容量，更動月份最少 ──
+function trial(rows,cap){
+  const xs=rows.filter(x=>x.state!=='wait'),n=xs.length,I=Infinity
+  if(!n||xs.some(x=>x.state==='skip'||x.state==='range'))return null
+  if(xs.some(x=>x.over))return {ok:false,why:'有月份超過核准上限，要先查明磅單並通知總公司，不能靠移動月份處理。'}
+  const open=xs[0].b;let sum=open
+  for(const x of xs){sum+=x.c-x.d;if(sum<0)return {ok:false,why:'到 '+roc(x.m)+'為止，上月剩下加全部產出，還比聯單少 '+fmt(-sum)+' 公噸。後面月份的產出不能拿來補，請查有沒有漏報產出。',m:x.m}}
+  const goal=sum,top=cap??I,step=([lo,hi],x)=>{const h=Math.min(top,hi+(x.max??I)-x.d),l=Math.max(0,lo-x.d);return h>=l?[l,h]:null}
+  // best[i]：第 i 月維持原樣時的最少更動數；節點 0 是期初，n+1 是期末
+  const best=Array(n+2).fill(null);best[0]={k:0,prev:-1}
+  const inn=i=>i===n+1?goal:xs[i-1].a-xs[i-1].c+xs[i-1].d,out=i=>i===0?open:xs[i-1].a
+  for(let i=0;i<=n;i++){
+    if(!best[i])continue
+    let r=[out(i),out(i)]
+    for(let j=i+1;j<=n+1;j++){
+      const need=inn(j),fit=need>=r[0]&&need<=r[1]&&(j===n+1||xs[j-1].a<=top)
+      if(fit){const k=best[i].k+j-i-1;if(!best[j]||k<best[j].k)best[j]={k,prev:i}}
+      if(j>n||!(r=step(r,xs[j-1])))break}}
+  if(!best[n+1])return {ok:false,why:'在核准上限和貯存容量內，找不到可行的填法。請通知總公司。'}
+  const plan=xs.map(x=>({m:x.m,c:x.c,a:x.a,d:x.d,c2:x.c,a2:x.a}))
+  for(let j=n+1;best[j].prev>=0;j=best[j].prev){
+    const i=best[j].prev,R=[[out(i),out(i)]];for(let k=i+1;k<j;k++)R.push(step(R.at(-1),xs[k-1]))
+    let to=inn(j)
+    for(let k=j-1;k>i;k--){const x=xs[k-1],[l,h]=R[k-1-i],lo=Math.max(l,to+x.d-(x.max??I)),hi=Math.min(h,to+x.d),from=Math.min(hi,Math.max(lo,to+x.d-x.c));plan[k-1].a2=to;plan[k-1].c2=to+x.d-from;to=from}}
+  return {ok:true,n:best[n+1].k,plan:plan.filter(p=>p.c2!==p.c||p.a2!==p.a),total:xs.reduce((t,x)=>t+x.c,0)}}
+
+// ── 超量的三種數字，不可混用 ──
+function overYears(rows){
+  const years=new Map
+  for(const x of rows)if(x.over){const y=Math.floor(x.m/12);if(!years.has(y))years.set(y,[])}
+  return [...years.keys()].map(y=>{
+    const max=Array.from({length:12},(_,i)=>{const r=rows.find(x=>x.m===y*12+i);return r?.max??[...rows].reverse().find(x=>x.max!==null).max})
+    const c=max.map((_,i)=>rows.find(x=>x.m===y*12+i)?.c||0),sum=a=>a.reduce((p,q)=>p+q,0);let rest=0
+    c.forEach((v,i)=>rest=Math.max(0,rest+v-max[i]))
+    return {y,max:max[11],same:new Set(max).size===1,total:sum(c),cap:sum(max),each:sum(c.map((v,i)=>Math.max(0,v-max[i]))),least:Math.max(0,sum(c)-sum(max)),rest,
+      blocked:rows.some(x=>x.over&&x.b!==null&&x.d!==null&&x.b+x.max<x.d)}})}
+
+// files 依加入順序；同月份有兩份時用後加入的
+// opt：gone 已清走的項目、pick 改選產出、cap 貯存容量、range 聯單查詢月份 [起,迄]、assign 聯單製程
+function check(files,today,opt={}){
+  const {gone={},pick={},cap={},range=null,assign={},plan=null,manual={}}=opt
+  const report=files.filter(f=>f.type==='report').at(-1),raw=['prod','stock','ship'].every(t=>files.some(f=>f.type===t))
+  need(raw||report,'檔案不齊')
+  const groups=new Map,pf=new Map,sf=new Map,ships=new Map
+  const group=(code,proc,name,pname)=>{const key=code+'|'+proc;if(!groups.has(key))groups.set(key,{key,code,proc,name:'',pname:'',prod:new Map,stock:new Map,ship:new Map,max:new Map,avg:new Map});const g=groups.get(key);g.name||=name||'';g.pname||=pname||'';return g}
+  const inc=(map,m,w)=>map.set(m,(map.get(m)||0)+w)
+  const addShip=(g,s)=>{const o=g.ship.get(s.m)||{w:0,ids:[],pend:false,no2:false};o.w+=s.w;if(s.no)o.ids.push(s.day+' '+s.no+'（'+fmt(s.w)+'）');o.pend||=s.ok===false;o.no2||=!!s.no2;g.ship.set(s.m,o)}
+  const questions=[],stuck=new Set
+  if(raw){
+    for(const f of files){
+      if(f.type==='prod')f.months.forEach(m=>pf.set(m,f))
+      if(f.type==='stock')f.months.forEach(m=>sf.set(m,f))
+      if(f.type==='ship'){const mine=new Map;for(const s of f.list){const o=mine.get(s.id);mine.set(s.id,o?{...o,w:o.w+s.w}:s)}for(const [k,s] of mine)ships.set(k,s)}}
+    for(const [m,f] of pf)for(const p of f.list)if(p.m===m){const g=group(p.code,p.proc,p.name,p.pname);inc(g.prod,m,p.w);g.max.set(m,p.max);g.avg.set(m,p.avg)}
+    for(const [m,f] of sf)for(const s of f.list)if(s.m===m&&(s.w||groups.has(s.code+'|'+s.proc)))inc(group(s.code,s.proc,s.name).stock,m,s.w)
+    const byCode=new Map;for(const s of ships.values())byCode.set(s.code,[...(byCode.get(s.code)||[]),s])
+    for(const [code,list] of byCode){
+      const mine=[...groups.values()].filter(g=>g.code===code),known=report?[...new Set(report.list.filter(x=>x.code===code).map(x=>x.proc))]:[]
+      if(mine.length<2){const g=mine[0]||group(code,known.length===1?known[0]:'',list[0].name);list.forEach(s=>addShip(g,s));continue}
+      questions.push({type:'assign',code,name:list[0].name,list,procs:mine.map(g=>({proc:g.proc,pname:g.pname}))})
+      if(list.every(s=>mine.some(g=>g.proc===assign[s.id])))list.forEach(s=>addShip(mine.find(g=>g.proc===assign[s.id]),s))
+      else mine.forEach(g=>g.skip='聯單屬於哪個製程還沒選，先不檢查')}
+  }else for(const x of report.list){
+    const g=group(x.code,x.proc,x.name,x.pname);g.max.set(x.m,x.max);g.avg.set(x.m,x.avg)
+    if(x.item==='聯單')addShip(g,{m:x.m,w:x.w});else inc(g[x.item==='產出'?'prod':'stock'],x.m,x.w)}
+
+  const now=mOf(today.getFullYear(),today.getMonth()+1),late=m=>m+1<now||m+1===now&&today.getDate()>5
+  const every=raw?[...pf.keys(),...sf.keys(),...[...ships.values()].map(s=>s.m)]:report.list.map(x=>x.m)
+  need(every.length,'檔案裡沒有申報數字')
+  let start=Math.min(...every);const L=Math.max(...every)
+  if(raw&&!pf.has(start)&&sf.has(start)&&pf.has(start+1)&&![...ships.values()].some(s=>s.m===start))start++ // 只有前一個月的貯存：當作期初
+  const months=[];for(let m=start;m<=L;m++)months.push(m)
+  const known=report?new Map(report.list.filter(x=>x.item==='貯存').map(x=>[x.code+'|'+x.proc+'|'+x.m,x.w])):new Map
+  // 上限依序採用：自己填的 → 廢清書 → 申報檔裡的
+  const near=(map,m)=>{if(map.has(m))return map.get(m);const k=[...map.keys()].sort((a,b)=>Math.abs(a-m)-Math.abs(b-m)||a-b)[0];return k===undefined?null:map.get(k)}
+  const inPlan=g=>plan?.items.find(x=>x.code===g.code&&x.proc===g.proc),covers=m=>!plan?.from||m>=plan.from
+  const ctx={pick,cap,L,late,
+    limit:(g,m,k)=>k==='max'&&manual[g.key]!=null?manual[g.key]:inPlan(g)&&covers(m)?inPlan(g)[k]:near(g[k],m),
+    inRange:m=>!raw||!range||m>=range[0]&&m<=range[1],
+    cell:(g,t,m)=>{const has=g[t].has(m),file=raw?(t==='prod'?pf:sf).has(m):has;return {v:g[t].get(m)||0,blank:!has,missing:!file}}}
+  const table=[]
+  for(const g of [...groups.values()].sort((a,b)=>a.key<b.key?-1:1)){
+    if(![...g.prod.values(),...g.stock.values()].some(Boolean)&&!g.ship.size)continue
+    if(raw&&!g.ship.size&&!g.skip&&[...g.prod.values()].some(w=>w>0)){
+      const fromRep=(report?.list||[]).filter(x=>x.item==='聯單'&&x.code===g.code&&x.proc===g.proc&&x.m>=start&&x.m<=L&&x.w)
+      if(fromRep.length){fromRep.forEach(x=>addShip(g,x));g.fromReport=true}
+      else{questions.push({type:'gone',key:g.key,code:g.code,name:g.name,total:[...g.prod.values()].reduce((a,b)=>a+b,0),yes:!!gone[g.key]});if(gone[g.key])g.skip='清運紀錄還沒放進來，先不檢查'}}
+    const prev=raw&&sf.has(start-1)?g.stock.get(start-1)||0:known.get(g.key+'|'+(start-1))??null
+    let rows=forward(g,months,prev??0,ctx)
+    if(prev===null&&!g.skip){ // 期初未知：先按 0，若「期初有剩」能讓更多月份對上才採用，並請使用者確認
+      const x=rows[0],guess=x.a+(x.d||0)-x.c
+      if(x.state!=='wait'&&guess>0){const alt=forward(g,months,guess,ctx);if(changed(alt)<changed(rows)){rows=alt;questions.push({type:'open',code:g.code,name:g.name,m:start-1,w:guess})}}}
+    const it=inPlan(g),mine=manual[g.key]!=null,used=rows.some(x=>x.c||x.d)
+    const other=it&&!mine?[...new Set([...g.max].filter(([m,v])=>v!==null&&covers(m)&&v!==it.max).map(x=>x[1]))]:[]
+    if(other.length)questions.push({type:'maxdiff',code:g.code,name:g.name,plan:it.max,file:other})
+    if(plan&&!it&&used)questions.push({type:'noplan',code:g.code,name:g.name,proc:g.proc,pname:g.pname})
+    else if(rows.some(x=>x.c>0&&x.max===null))questions.push({type:'max',code:g.code,name:g.name,proc:g.proc,pname:g.pname})
+    table.push({...g,rows,fix:changed(rows),cap:cap[g.key]??null,own:manual[g.key]??null,src:mine?'自己填的':it?'廢清書':'',over:overYears(rows),trial:changed(rows)>1||rows.some(x=>x.state==='short')?trial(rows,cap[g.key]??null):null})}
+
+  // 原檔與勾稽表比對：同月份、製程、代碼、項目
+  let diffs=0,lacks=0
+  if(raw&&report)for(const g of table)for(const x of g.rows){
+    if(!report.months.includes(x.m))continue
+    for(const [item,t,k] of [['產出','prod','c'],['貯存','stock','a'],['聯單','ship','d']]){
+      if(t==='ship'&&(g.fromReport||g.skip||x.d===null))continue
+      const r=report.list.filter(y=>y.m===x.m&&y.code===g.code&&y.proc===g.proc&&y.item===item),theirs=r.reduce((s,y)=>s+y.w,0),mine=x[k]
+      const lackMine=t==='prod'?!pf.has(x.m):t==='stock'&&!sf.has(x.m)
+      if(theirs===mine)continue
+      x.diff=true
+      if(!r.length||lackMine||!mine){lacks++;x.amber.push(item+'只有一方有資料：原檔 '+(lackMine?'沒有':fmt(mine))+'，勾稽表 '+(r.length?fmt(theirs):'沒有'));if(x.cell[t]!=='red')x.cell[t]='amber'}
+      else{diffs++;x.red.push(item+'數字不同：原檔 '+fmt(mine)+'，勾稽表 '+fmt(theirs));x.cell[t]='red'}}}
+
+  let red=0,amber=0,big=0
+  for(const g of table)for(const x of g.rows){x.level=x.red.length?2:x.amber.length?1:0;red+=x.level===2;amber+=x.level===1;big+=!!x.big}
+
+  // 依「月份＋表單」整理修改清單，因為系統是一個月一張表
+  const cards=[]
+  for(const m of months){
+    const all=table.map(g=>({g,x:g.rows.find(r=>r.m===m)}))
+    for(const [kind,k] of [['prod','c'],['stock','a']]){
+      const items=all.filter(({x})=>x.state!=='wait'&&x[k+'2']!==x[k]).map(({g,x})=>({code:g.code,name:g.name,proc:g.proc,from:x[k],blank:x[k+'b'],to:x[k+'2'],b:x.b,c:x.c2,d:x.d,a:x.a2,min:x.state==='short'}))
+      const missing=raw&&!(kind==='prod'?pf:sf).has(m)
+      if(items.length)cards.push({m,kind,missing,late:late(m),items,none:kind==='stock'&&all.every(({x})=>!x.a2&&x.state!=='skip')})}}
+  const gaps=raw?['prod','stock'].map(t=>({t,ms:months.concat(Array.from({length:Math.max(0,Math.min(now-1,Math.floor(L/12)*12+11)-L)},(_,i)=>L+1+i)).filter(m=>late(m)&&!(t==='prod'?pf:sf).has(m))})).filter(x=>x.ms.length):[]
+  return {raw,report:!!report,start,L,months,table,questions,cards,gaps,red,amber,big,diffs,lacks,now,shipCount:ships.size,site:raw?[...pf.values()][0].site:report.site}}
+return {S,fmt,roc,short,dueText,mOf,readRows,parseFile,parsePlan,check,trial,Bad}
+})()
+</script>
+
+<script>
+const $=id=>document.getElementById(id),{fmt,roc,short,dueText}=Core
+const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.filter(k=>k!=null&&k!==false));return e}
+const btn=(t,fn,cls)=>{const b=el('button',cls,t);b.type='button';b.onclick=fn;return b}
+const key=t=>el('span','key',t),TON=' 公噸'
+let files=[],opt,temp={},done=new Set,busy=false,demo=false,filter='all',warned=0,last=null
+function reset(){temp={};opt={gone:{},pick:{},assign:{},range:null};done.clear();filter='all';warned=0}
+reset()
+
+if(location.protocol==='file:'||/^(localhost|127\.)/.test(location.hostname))$('local').hidden=false
+const sizes=[20,24,28];let sz=0
+try{sz=Math.max(0,sizes.indexOf(+localStorage.getItem('fs')))}catch{}
+function setSize(){document.documentElement.style.setProperty('--fs',sizes[sz]+'px');$('size').textContent=sz===2?'字變回原樣':'字放大'}
+$('size').onclick=()=>{sz=(sz+1)%3;setSize();try{localStorage.setItem('fs',sizes[sz])}catch{}}
+setSize()
+
+$('pick').onclick=()=>$('file').click()
+$('file').onchange=e=>{const f=[...e.target.files];e.target.value='';addFiles(f)}
+let deep=0
+addEventListener('dragover',e=>e.preventDefault())
+addEventListener('dragenter',()=>{deep++;$('drop').classList.add('over')})
+addEventListener('dragleave',()=>{if(--deep<=0){deep=0;$('drop').classList.remove('over')}})
+addEventListener('drop',e=>{e.preventDefault();deep=0;$('drop').classList.remove('over');addFiles([...e.dataTransfer.files])})
+
+const LABEL={prod:'每月產出',stock:'貯存',ship:'聯單',report:'勾稽表'}
+function say(list){$('msg').replaceChildren(...list.map(([t,info])=>el('div',info?'info':'',t)))}
+async function addFiles(list){
+  if(busy||!list.length)return
+  busy=true
+  if(demo){files=[];demo=false;reset()}
+  const notes=[];let gotData=false
+  for(const f of list){
+    try{
+      if(f.size>(/\.pdf$/i.test(f.name)?80e6:15e6))throw new Core.Bad('檔案太大')
+      if(/\.pdf$/i.test(f.name)){say([['正在讀廢清書，請等幾秒…',true]]);pending={...Core.parsePlan(await pdfPages(f)),use:null,from:''};continue}
+      const x=Core.parseFile(f.name,await Core.readRows(await f.arrayBuffer()))
+      if(x.orgs.length>1)throw new Core.Bad('裡面有好幾家店，請一次檢查一家')
+      const org=files.flatMap(y=>y.orgs)[0]
+      if(org&&x.orgs[0]&&x.orgs[0]!==org)throw new Core.Bad('這是別家店的檔案（'+x.orgs[0]+'），沒有放入。要換一家店，請先按「全部清除」')
+      const same=files.findIndex(y=>y.type===x.type&&(x.type==='report'||x.months.length&&y.months.every(m=>x.months.includes(m))))
+      if(same>=0){notes.push([LABEL[x.type]+(x.type==='prod'?' '+x.months.map(short).join('、'):'')+'：已換成新的檔案「'+f.name+'」',true]);files.splice(same,1)}
+      files.push(x);gotData=true
+    }catch(e){if(!(e instanceof Core.Bad))console.error(e);notes.push([f.name+'：'+(e instanceof Core.Bad?e.message:'讀不出來，請到系統重新下載')])}}
+  busy=false;done.clear();say(notes);render(gotData&&!pending);if(pending)$('plan').scrollIntoView({block:'start'})}
+
+// ── 廢清書：只存核准量，存在這台裝置的瀏覽器 ──
+const KEY='waste-plans-v1';let pending=null,saveBad=false
+let store={};try{const j=JSON.parse(localStorage.getItem(KEY)||'{}');if(j&&typeof j==='object'&&!Array.isArray(j))store=j}catch{}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));saveBad=false}catch{saveBad=true}}
+addEventListener('storage',e=>{if(e.key===KEY){try{store=JSON.parse(e.newValue||'{}')}catch{store={}}render()}})
+const orgNow=()=>demo?null:files.flatMap(f=>f.orgs)[0]||null
+const rec=()=>orgNow()?store[orgNow()]||{}:temp
+function setLimit(kind,k,v){const o=orgNow(),t=o?(store[o]??={site:last?.site||''}):temp;(t[kind]??={});if(v===null)delete t[kind][k];else t[kind][k]=v;if(o)save();done.clear();render()}
+function loadReader(){return window.PdfReader?Promise.resolve():new Promise((ok,no)=>{const t=el('script','');t.src='pdf-reader.js';t.onload=ok;t.onerror=()=>no(new Core.Bad('PDF 讀取元件沒有載入，請重新整理網頁再試一次'));document.head.append(t)})}
+async function pdfPages(f){
+  await loadReader();let d
+  try{d=await PdfReader.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false,disableFontFace:true,verbosity:0}).promise}
+  catch(e){throw new Core.Bad(e?.name==='PasswordException'?'這份 PDF 有密碼，請放沒有密碼的檔案':'這份 PDF 打不開，請重新下載')}
+  const out=[]
+  for(let i=1;i<=d.numPages;i++){
+    const lines=[]
+    for(const t of (await(await d.getPage(i)).getTextContent()).items){
+      if(!t.str?.trim())continue
+      const x=t.transform[4],y=t.transform[5];let l=lines.find(l=>Math.abs(l.y-y)<3);if(!l)lines.push(l={y,k:[]})
+      if(!l.k.some(q=>q.s===t.str&&Math.abs(q.x-x)<3))l.k.push({x,s:t.str})} // 粗體字會重複印兩次
+    out.push(lines.sort((a,b)=>b.y-a.y).map(l=>l.k.sort((a,b)=>a.x-b.x).map(q=>q.s).join(' ')).join('\n'))}
+  d.destroy?.();return out}
+function planTable(items,other){
+  const t=el('table','plan'),h=el('tr','');['廢棄物','每月上限','每月平均'].forEach(x=>h.append(el('th','',x)));t.append(el('thead','',h))
+  t.append(el('tbody','',...items.map(x=>{const o=other?.find(y=>y.code===x.code&&y.proc===x.proc),ch=other&&(!o||o.max!==x.max)
+    return el('tr','',el('td','',el('b','',x.name+' '+x.code),el('div','soft','製程 '+x.proc+(x.room?'｜貯存設施 '+x.room+' 立方或平方米':''))),el('td',ch?'amber':'',fmt(x.max)),el('td','',fmt(x.avg)))})))
+  return t}
+function drawPlan(){
+  const box=$('plan'),kids=[]
+  if(pending){
+    const q=pending,c=el('div','card ask',el('h2','','讀到廢清書了，請核對'),el('p','',el('b','',q.site),'　管制編號 '+q.org))
+    if(orgNow()&&orgNow()!==q.org)c.append(el('p','warn','注意：這和現在放入的申報檔不是同一家店。'))
+    if(q.valid&&new Date(q.valid+' 23:59')<new Date)c.append(el('p','warn','這份廢清書的有效期限是 '+q.valid+'，已經過期。'))
+    if(q.missed)c.append(el('p','warn','有 '+q.missed+' 項讀不出來，下面的表不完整。請對照廢清書，缺的自己填。'))
+    if(q.old&&!q.use)c.append(el('p','','這是一份變更申請，裡面有新、舊兩種數字。'),el('p','',el('b','','這次變更，環保局核准了嗎？')),el('div','act',btn('核准了，用新的數字',()=>{q.use='new';drawPlan()}),btn('還沒核准，用原來的數字',()=>{q.use='old';drawPlan()})),el('div','act',btn('取消',()=>{pending=null;drawPlan()})))
+    else{
+      const items=q.use==='old'?q.old:q.items
+      if(q.old)c.append(el('p','',el('b','',q.use==='old'?'使用原來的數字。':'使用新的數字。'),'黃底是新舊不同的地方。 ',btn('重選',()=>{q.use=null;drawPlan()})))
+      const m=el('input','');m.type='month';m.id='planFrom';m.value=q.from;m.onchange=()=>q.from=m.value
+      c.append(planTable(items,q.old?(q.use==='old'?q.items:q.old):null),el('p','soft','單位是公噸。請和核准的廢清書對一下。'),
+        el('details','',el('summary','','這些數字是某個月才開始用的？'),el('label','pickrow','從哪個月開始用（不填就是全部月份）',m)),
+        el('div','act',btn('正確，記住它',()=>{const f=q.from.match(/^(\d{4})-(\d\d)$/);store[q.org]={...store[q.org],site:q.site,valid:q.valid,from:f?Core.mOf(+f[1],+f[2]):null,items};save();pending=null;done.clear();say([[saveBad?'這個瀏覽器不能儲存，關掉網頁後要重新放。':'已記住「'+q.site+'」的廢清書，下次打開不用再放。',true]]);render();$('plan').scrollIntoView({block:'nearest'})},'main'),btn('不對，取消',()=>{pending=null;drawPlan()})))}
+    kids.push(c)}
+  const list=Object.entries(store).filter(([,x])=>x.items||Object.keys(x.manual||{}).length||Object.keys(x.cap||{}).length)
+  if(list.length){
+    const d=el('details','',el('summary','','已記住的廢清書（'+list.length+' 家店）'))
+    for(const [o,x] of list){
+      const del=btn('刪除',()=>{if(del.textContent==='刪除'){del.textContent='確定刪除？再按一次';return}delete store[o];save();done.clear();render()})
+      d.append(el('div','box',el('b','',x.site||o),el('p','soft','管制編號 '+o+(x.valid?'｜有效到 '+x.valid:'')+(x.from?'｜從 '+roc(x.from)+' 開始用':'')),x.items&&planTable(x.items),(!x.items||Object.keys(x.manual||{}).length>0)&&el('p','soft','有自己填的上限或容量。'),del))}
+    d.append(el('p','soft','只記在這台裝置的這個瀏覽器，沒有傳出去。只存核准量，不存 PDF 和負責人資料。公用電腦用完請刪除。如果不見了，再放一次就好。'))
+    d.open=!!$('plan').querySelector('details[data-saved]')?.open;d.dataset.saved=1;kids.push(d)}
+  box.replaceChildren(...kids)}
+
+function span(ms){ms=[...new Set(ms)].sort((a,b)=>a-b);const many=ms.length&&Math.floor(ms[0]/12)!==Math.floor(ms.at(-1)/12),t=many?roc:short,out=[];for(let i=0;i<ms.length;){let j=i;while(ms[j+1]===ms[j]+1)j++;out.push(j>i?(many?t(ms[i])+' 到 '+t(ms[j]):(ms[i]%12+1)+'～'+t(ms[j])):t(ms[i]));i=j+1}return out.join('、')}
+function drawNeed(){
+  const row=(type,hint)=>{const mine=files.filter(f=>f.type===type),ok=mine.length>0,ms=mine.flatMap(f=>f.months)
+    const text=!ok?hint:type==='ship'?'已放入，共 '+mine.reduce((n,f)=>n+f.list.length,0)+' 筆'+(ms.length?'（'+span(ms)+'）':''):'已放入 '+span(ms)
+    return el('li',ok?'ok':'',el('span','mark',ok?'✓':'○'),el('div','',el('b','',LABEL[type]),el('div','soft',text)))}
+  $('need').replaceChildren(row('prod','一個月一份'),row('stock','整年一份'),row('ship','整年一份'),row('report','一份。只放這份也能檢查'),planRow())
+  $('pick').textContent=files.length?'再加檔案':'選擇檔案'
+  $('fileBox').hidden=!files.length
+  const kids=files.map(f=>el('li','',el('span','',LABEL[f.type]+'｜'+f.name),btn('移除',()=>{files=files.filter(x=>x!==f);done.clear();say([]);render()})))
+  if(files.length)kids.push(el('li','',btn('全部清除，換一家店',()=>{files=[];demo=false;reset();say([]);render();scrollTo(0,0)})))
+  $('files').replaceChildren(...kids)}
+
+function planRow(){const o=orgNow(),n=Object.values(store).filter(x=>x.items).length,ok=o?!!store[o]?.items:n>0
+  return el('li',ok?'ok':'',el('span','mark',ok?'✓':'○'),el('div','',el('b','','廢清書（PDF）'),el('div','soft',ok?(o?'已記住這家店的核准上限':'已記住 '+n+' 家店'):o&&n?'這家店還沒放。放一次就會記住':'放一次就會記住，下次不用再放')))}
+function render(jump){
+  drawNeed();drawPlan();hideTip()
+  const R=$('result'),lack=['prod','stock','ship'].filter(t=>!files.some(f=>f.type===t)),rep=files.some(f=>f.type==='report')
+  if(!files.length||lack.length&&!rep){
+    R.hidden=!files.length
+    R.replaceChildren(...(files.length?[el('div','sum ask','還差：'+lack.map(t=>LABEL[t]).join('、'),el('p','','三種都放入就會自動檢查。只有勾稽表的話，單獨放勾稽表也可以。'))]:[]))
+    return}
+  let r
+  try{r=last=Core.check(files,new Date(),{...opt,cap:rec().cap||{},manual:rec().manual||{},plan:rec().items?rec():null})}
+  catch(e){console.error(e);R.hidden=false;R.replaceChildren(el('div','sum',e instanceof Core.Bad?e.message:'檢查時出了問題',el('p','','請按「全部清除」，重新下載檔案再試一次。')));return}
+  const head=el('div','sum'+(r.red?'':r.amber||r.gaps.length||r.questions.length?' ask':' good'),
+    r.red?'有 '+r.red+' 格要優先處理':r.amber||r.gaps.length||r.questions.length?'數字對得上，有幾件事請確認':'✓ 都填對了，不用改',
+    el('p','',(demo?'【範例】':'')+(r.site||'')),
+    el('p','','檢查 '+roc(r.start)+' 到 '+roc(r.L)+(r.raw?'':'（只用勾稽表）')+'。紅底 '+r.red+' 筆，黃底 '+r.amber+' 筆。'),
+    r.raw&&r.report&&el('p','',r.diffs+r.lacks?'和勾稽表比對：數字不同 '+r.diffs+' 處，只有一方有資料 '+r.lacks+' 處。':'✓ 和勾稽表的數字相同。'))
+  const out=[head,el('div','legend',el('div','lr',el('b','','紅底　優先處理')),el('div','la',el('b','','黃底　確認一下，不一定錯')))]
+  const ask=[...r.gaps.map(drawGap),...r.questions.map(drawQ)]
+  if(ask.length)out.push(sec('先確認這些事',ask))
+  out.push(drawTables(r))
+  const over=r.table.filter(g=>g.over.length)
+  if(over.length)out.push(sec('產出超過核准上限',over.map(drawOver)))
+  if(r.cards.length){const d=el('details','',el('summary','','照著改：一個月一張清單，可以打勾（'+r.cards.length+' 張）'),el('p','soft','從最早的月份開始改。聯單不能改。修改前請先看磅單和現場紀錄。全部改完後，重新下載檔案再檢查一次。'),...r.cards.map(drawCard));d.open=openCards;d.ontoggle=()=>openCards=d.open;out.push(d)}
+  out.push(el('div','act noprint',btn('複製要改的清單',e=>copyList(e.target,r)),window===window.top&&btn('列印',()=>print()),btn('回到最上面',()=>scrollTo({top:0,behavior:'smooth'}))))
+  const y=scrollY
+  R.hidden=false;R.replaceChildren(...out)
+  if(jump===true){R.focus({preventScroll:true});R.scrollIntoView({block:'start'})}else scrollTo(0,y)
+  if(r.big&&r.big!==warned){$('bigText').textContent='本次共有 '+r.big+' 筆產出量，超過核准上限 10% 以上。';if(!$('big').open)$('big').showModal()}
+  warned=r.big}
+let openCards=false
+$('bigOk').onclick=()=>$('big').close()
+const id=c=>c.m+c.kind
+function sec(t,kids){return el('section','',el('h2','',t),...kids)}
+
+function drawGap(x){return el('div','card ask',el('h3','','缺 '+span(x.ms)+'的'+LABEL[x.t].replace('每月','')+'檔'),
+  el('p','','申報期限已經過了。請先到系統查：'),el('ul','',el('li','','報過了：下載檔案放進來。'),el('li','','沒報過：這是漏報，請選「補申報」。')),el('p','soft','檔案還沒放之前，先按 0 試算。'))}
+function drawQ(q){
+  if(q.type==='open')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','',roc(q.m)+'底，是不是還剩 ',el('b','',fmt(q.w)+TON),'？'),el('p','soft','檔案沒有更早的資料。要剩這麼多，後面的數字才對得上，所以先用這個數字算。'))
+  if(q.type==='maxdiff')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','','每月上限兩邊不一樣：廢清書 ',el('b','',fmt(q.plan)),'，申報檔 ',el('b','',q.file.map(fmt).join('、')),'。'),el('p','','現在用廢清書的數字檢查。請確認放的是不是最新核准的廢清書。'))
+  if(q.type==='noplan')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','',el('b','','廢清書裡沒有這一項'),(q.proc?'（製程 '+q.proc+' '+q.pname+'）':'')+'，但有申報或聯單。'),el('p','','請確認製程有沒有選錯，或通知總公司確認廢清書要不要變更。'))
+  if(q.type==='max')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','',(q.proc?'製程 '+q.proc+' '+q.pname+'，':'')+'檔案裡沒有每月產出上限，所以沒辦法檢查有沒有超量。請放入廢清書，或在這一項的表格下方自己填。'))
+  if(q.type==='assign')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','','這個代碼有 '+q.procs.length+' 個製程，聯單上沒有寫是哪一個。請幫每張聯單選製程：'),
+    ...q.list.map(s=>{const o=el('select','');o.append(new Option('請選製程',''));q.procs.forEach(p=>o.append(new Option(p.proc+' '+p.pname,p.proc)));o.value=opt.assign[s.id]||'';o.onchange=()=>{opt.assign[s.id]=o.value;render()};return el('label','pickrow',s.day+'　聯單 '+s.no+'　'+fmt(s.w)+TON,o)}))
+  return el('div','card ask',el('h3','',q.name+' '+q.code),
+    el('p','','報了產出共 '+fmt(q.total)+TON+'，但聯單檔裡一筆都沒有。'),
+    q.yes?el('p','',el('b','','你選「已經清走了」。'),'請把這一項的清運或再利用聯單下載後放進來，或放入勾稽表。放進來之前，這一項先不檢查。'):el('p','',el('b','','目前當作沒有清走，'),'所以下面會請你把暫存量加上去。如果其實已經清走，請按下面的按鈕，先不要改。'),
+    el('div','act',btn(q.yes?'改回：沒有清走':'其實已經清走了',()=>{opt.gone[q.key]=!q.yes;done.clear();render()})))}
+
+// 主表：所有月份直接展開，建議放在最右邊
+function drawTables(r){
+  const box=el('section','',el('h2','','每個月的數字')),bar=el('div','bar noprint'),holder=el('div','')
+  const has=x=>filter==='all'||filter==='red'&&x.level===2||filter==='amber'&&x.level===1||filter==='diff'&&x.diff
+  const draw=()=>{
+    bar.replaceChildren(...[['all','全部'],['red','只看紅底 '+r.red],['amber','只看黃底 '+r.amber],...(r.raw&&r.report?[['diff','勾稽不同 '+(r.diffs+r.lacks)]]:[])].map(([k,t])=>{const b=btn(t,()=>{filter=k;draw()});b.setAttribute('aria-pressed',filter===k);return b}))
+    const list=r.table.map(g=>drawGroup(g,g.rows.filter(has))).filter(Boolean)
+    holder.replaceChildren(...(list.length?list:[el('p','','沒有這一類的資料。')]))}
+  if(filter==='diff'&&!(r.raw&&r.report))filter='all'
+  draw();box.append(el('p','soft','單位是公噸。點數字可以看說明。聯單不能改。'),bar,holder);return box}
+function drawGroup(g,rows){
+  if(!rows.length)return null
+  const t=el('table','grid',el('caption','',g.name+' '+g.code,el('small','',(g.proc?'製程 '+g.proc+' '+g.pname:'')+(last&&rows[0].max!==null?'｜每月上限 '+fmt(rows.at(-1).max)+(g.src?'（'+g.src+'）':''):''))))
+  const hd=el('tr','');['月份','上月剩下','本月產出','聯單清走','月底暫存','建議'].forEach(x=>hd.append(el('th','',x)))
+  t.append(el('thead','',hd))
+  const tb=el('tbody','')
+  for(const x of rows){
+    const cell=(k,label,v)=>{const b=btn(v,()=>showTip(g,x,k),'num '+(x.cell[k]||''));b.setAttribute('aria-label',label+' '+v+'，看說明');b.title=tipText(g,x,k).join('\n');const c=el('td',x.cell[k]||'',b);c.dataset.l=label;return c}
+    const adv=[...x.red,...x.say,...x.amber],td=el('td','adv',...(adv.length?adv.map((s,i)=>el('div',i<x.red.length?'r':i<x.red.length+x.say.length?'s':'y',s)):[el('div','g','填對了，不用改')]))
+    tb.append(el('tr','',el('td','mon',roc(x.m).replace('民國 ','')),cell('prev','上月剩下',x.b===null?'－':fmt(x.b)),cell('prod','本月產出',x.state==='wait'?'待申報':fmt(x.c)),cell('ship','聯單清走',x.d===null?'－':fmt(x.d)),cell('stock','月底暫存',x.state==='wait'?'待申報':fmt(x.a)),td))}
+  t.append(tb)
+  const field=(kind,label,v,hint)=>{const i=el('input',''),m=el('span','r','');i.inputMode='decimal';i.placeholder=hint;i.value=v===null?'':fmt(v)
+    i.onchange=()=>{const t=i.value.trim();if(t&&!/^\d{1,6}(\.\d{1,6})?$/.test(t)){m.textContent='請填數字，例如 5';return}setLimit(kind,g.key,t?Math.round(+t*Core.S):null)}
+    return el('label','pickrow',label,i,m)}
+  const lim=g.rows.at(-1).max
+  return el('div','group',t,el('details','noprint',el('summary','','自己填上限或貯存容量'+(g.trial?'／想少改幾個月？':'')),
+    field('manual','每月最大產生量（公噸，照廢清書填。不填就用'+(g.src==='廢清書'?'廢清書':'檔案')+'的數字'+(g.own===null&&lim!==null?' '+fmt(lim):'')+'）',g.own,'不用改就空白'),
+    field('cap','貯存容量（公噸，不是立方公尺）',g.cap,'不知道可以不填'),g.trial&&drawTrial(g)))}
+function drawTrial(g){
+  const t=g.trial,b=el('div','box',el('h3','','少改幾個月的試算'))
+  if(!t.ok){b.append(el('p','',el('b','','沒辦法只靠調整月份處理。'),t.why));return b}
+  if(t.n>=g.fix){b.append(el('p','','上面的建議要改 '+g.fix+' 個月，已經是最少了。'));return b}
+  const ul=el('ul','')
+  for(const p of t.plan)ul.append(el('li','',roc(p.m)+'：'+[p.c2!==p.c&&'產出 '+fmt(p.c)+' → '+fmt(p.c2),p.a2!==p.a&&'暫存 '+fmt(p.a)+' → '+fmt(p.a2)].filter(Boolean).join('，')))
+  b.append(el('p','','上面的建議要改 '+g.fix+' 個月。如果是產出填錯月份，最少改 '+t.n+' 個月就對得上：'),ul,el('p','','總產出一樣是 '+fmt(t.total)+TON+'，聯單不變。'),el('p','warn','這只是找填錯月份的試算。磅單或現場紀錄能證明是這樣，才可以照著改。'))
+  return b}
+
+function tipText(g,x,k){
+  const out=[],eq=()=>'上月剩 '+fmt(x.b)+' ＋ 產出 '+fmt(x.c2)+' − 聯單 '+fmt(x.d)+' ＝ 月底剩 '+fmt(x.a2),ok=x.b!==null&&x.d!==null&&x.state!=='wait'
+  if(k==='prev'){out.push(x.b===null?'還沒檢查。':'從前面月份一路算過來的上月底數量：'+fmt(x.b)+TON)}
+  if(k==='prod'){out.push(x.cb?'原始資料沒有填，先用 0 算。':'申報的產出：'+fmt(x.c)+TON);if(x.max!==null)out.push('每月上限 '+fmt(x.max)+(x.avg!==null?'，平均 '+fmt(x.avg):'')+'。平均不是上限。');if(x.over&&x.max)out.push('超過上限 '+fmt(x.over)+'，多 '+(x.over/x.max*100).toFixed(1)+'%。')}
+  if(k==='ship'){out.push(x.d===null?'不在聯單查詢範圍。':x.d?'聯單清走 '+fmt(x.d)+TON+'，不能改。':'沒有聯單，當作沒有清走。');out.push(...x.ids);if(g.fromReport)out.push('聯單檔沒有這一項，數字取自勾稽表。')}
+  if(k==='stock')out.push(x.ab?'原始資料沒有填，先用 0 算。':x.az?'這個月的貯存有申報，但沒有列這一項，或是報了全店無貯存，所以是 0。':'申報的月底暫存：'+fmt(x.a)+TON)
+  if(ok)out.push(eq())
+  return out}
+function showTip(g,x,k){
+  const t=$('tip'),kids=[el('b','',roc(x.m)+'　'+g.name),...tipText(g,x,k).map(s=>el('p','',s))]
+  if(k!=='ship'&&(x.canProd||x.state==='prod'))kids.push(btn(x.state==='prod'?'改回：產出對，是暫存填錯':'暫存對，是產出填錯',()=>{(opt.pick[g.key]??={})[x.m]=x.state==='prod'?null:'prod';done.clear();render()}))
+  kids.push(btn('關閉',hideTip));t.replaceChildren(...kids);t.hidden=false}
+function hideTip(){$('tip').hidden=true}
+addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()})
+
+function drawOver(g){
+  const c=el('div','card',el('h3','',g.name+' '+g.code+(g.proc?'（製程 '+g.proc+'）':'')))
+  const hit=g.rows.filter(x=>x.over)
+  c.append(el('div','months',...hit.map(x=>el('span','',roc(x.m).replace('民國 ','')+'：',el('b','',fmt(x.c)),'（上限 '+fmt(x.max)+'）'))))
+  if(hit.some(x=>x.max&&x.c>=x.max*50))c.append(el('p','warn','數字大很多，是不是把公斤填成公噸了？1000 公斤是 1 公噸。'))
+  c.append(el('ol','',el('li','','拿磅單核對數字和單位。'),el('li','','填錯了才改。',el('b','','不要為了不超過而改小，或移到別的月份。')),el('li','','確實這麼多，請通知總公司'+(hit.some(x=>x.big)?'，評估辦理廢清書變更。':'。'))))
+  const d=el('details','',el('summary','','年度總量（給總公司評估）'))
+  for(const o of g.over){
+    d.append(el('h3','','民國 '+(o.y-1911)+' 年'),el('ul','',el('li','','產出合計 '+fmt(o.total)+'，全年上限合計 '+fmt(o.cap)),el('li','','各月超出加總：'+fmt(o.each)),el('li','','全年最低超出量：'+fmt(o.least)),el('li','','只往後面月份安排，年底還剩：'+fmt(o.rest))))
+    if(o.rest&&o.max){
+      const inp=el('input',''),msg=el('p','');inp.inputMode='decimal';inp.placeholder='例如 3'
+      inp.oninput=()=>{const v=inp.value.trim();if(!/^\d*\.?\d+$/.test(v)){msg.textContent='';return}
+        const room=o.max-Math.round(+v*Core.S),n=room>0?Math.ceil(o.rest/room):0
+        msg.textContent=o.blocked?'有月份的聯單，超過上月剩下加核准上限，不能靠往後安排解決。':!o.same?'每個月的核准上限不同，請總公司逐月評估。':room<=0?'未來每月已經用滿上限，沒有空間。':n>12?'要 '+n+' 個月，超過 12 個月，不可行。':'每月剩 '+fmt(room)+'，約要 '+n+' 個月。仍要確認貯存容量夠不夠。'}
+      d.append(el('label','pickrow','未來每個月預計新產生多少公噸？',inp),msg)}}
+  d.append(el('p','soft','三個數字算法不同，不要混用。這裡只評估核准量夠不夠，不是申報數字。產出要報在實際發生的月份。'))
+  c.append(d);return c}
+
+function steps(c){
+  const name=c.kind==='prod'?'產出情形申報':'廢棄物貯存情形申報',act=c.missing?(c.late?'補申報':'申報'):'修改',o=el('ol',''),li=(...k)=>o.append(el('li','',...k))
+  li('登入系統，進「申報區」，找「'+name+'」，按 ',key('資料維護'),'。')
+  li('選 ',key(act),'，月份選 '+roc(c.m)+'。')
+  if(c.kind==='stock'){
+    if(c.none)li('全店都沒有剩，按 ',key('本月無貯存'),'。')
+    else{li('單位選 ',key('公噸'),'。找到廢棄物代碼，填上面的數字。已經報過的項目，在下方黃色表格裡改。');li('新加的項目要勾選右邊的「加入編輯資料」，再按 ',key('新增'),'。')}
+    if(!c.missing)li('選「修改原因」。')
+    if(!c.none||!c.missing)li('核對後按 ',key('正式申報'),'。')
+  }else li('找到廢棄物代碼，填上面的數字，核對後送出。')
+  const a=el('a','btn','打開申報系統');a.href='https://waste.moenv.gov.tw/RWD/';a.target='_blank';a.rel='noopener'
+  return el('details','',el('summary','','在系統裡怎麼改？'),o,a)}
+function drawCard(c){
+  const k=id(c),isDone=done.has(k),body=el('div','body',...c.items.map(x=>{const df=x.to-x.from
+    return el('div','item',el('b','',x.name+' '+x.code+(x.proc?'（製程 '+x.proc+'）':'')),
+    el('div','change',el('div','',el('small','','現在填'),el('b','',x.blank?'沒有填':fmt(x.from))),el('span','','→'),el('div','to',el('small','',x.min&&c.kind==='prod'?'至少填':'改成'),el('b','',fmt(x.to)),TON),el('span','',(df>0?'多 ':'少 ')+fmt(Math.abs(df)))),
+    el('p','why',c.kind==='stock'?'上月剩 '+fmt(x.b)+' ＋ 產出 '+fmt(x.c)+' − 聯單 '+fmt(x.d)+' ＝ '+fmt(x.to):'聯單 '+fmt(x.d)+' ＋ 月底剩 '+fmt(x.a)+' − 上月剩 '+fmt(x.b)+' ＝ '+fmt(x.to)))}),
+    steps(c),el('div','act',btn('這張改好了',()=>{done.add(k);render()},'main')))
+  return el('div','card'+(isDone?' done':''),el('div','top',el('h3','',(isDone?'✓ ':'')+roc(c.m)),el('span','tag '+c.kind,c.kind==='prod'?'產出申報':'貯存申報'),isDone&&btn('還沒好，再打開',()=>{done.delete(k);render()})),body)}
+
+async function copyList(b,r){
+  const t=[(demo?'【範例】':'')+r.site+' 事廢申報要處理的項目']
+  for(const x of r.gaps)t.push('・缺'+span(x.ms)+'的'+LABEL[x.t].replace('每月','')+'檔，請查是否漏報')
+  for(const g of r.table)for(const x of g.rows)if(x.level===2)t.push('□ '+roc(x.m)+' '+g.name+' '+g.code+'：'+x.red.join('；'))
+  for(const g of r.table)for(const x of g.rows)if(x.state==='wait'&&x.min)t.push('・'+roc(x.m)+' '+g.name+' '+g.code+'：產出至少 '+fmt(x.min))
+  try{await navigator.clipboard.writeText(t.join('\n'));b.textContent='✓ 已複製，可以貼到 LINE'}
+  catch{const a=el('textarea','');a.value=t.join('\n');a.rows=8;b.after(a);b.textContent='請長按下面文字複製'}}
+
+$('demo').onclick=()=>{
+  const t=new Date,now=Core.mOf(t.getFullYear(),t.getMonth()+1),w=n=>Math.round(n*Core.S),A=now-3,B=now-2,C=now-1
+  const G=['D-1801','事業活動產生之一般性垃圾'],O=['D-1799','廢油混合物'],K=['R-0106','廚餘']
+  const p=(m,l)=>({type:'prod',name:'範例產出',site:'範例門市',orgs:['X0000000'],months:[m],list:l.map(([g,x,max])=>({m,proc:'000000',pname:'範例製程',code:g[0],name:g[1],w:w(x),max:w(max),avg:null}))})
+  const s=(m,g,x,no)=>({id:no,no,org:'X0000000',m,day:Math.floor(m/12)+'/'+(m%12+1)+'/15',code:g[0],name:g[1],w:w(x),ok:true,who:''})
+  files=[p(A,[[G,2.5,30],[O,5.1,8],[K,3,4]]),p(B,[[G,1,30],[K,3.5,4]]),p(C,[[G,3,30],[K,4.6,4]]),
+    {type:'stock',name:'範例貯存',orgs:[],months:[A,B,C],list:[{m:A,proc:'000000',code:O[0],name:O[1],w:w(.4)}]},
+    {type:'ship',name:'範例聯單',orgs:['X0000000'],months:[A,B,C,now],list:[s(A,G,2.5,'00001'),s(A,O,4.7,'00002'),s(A,K,3,'00003'),s(B,G,3,'00004'),s(B,K,3.5,'00005'),s(C,G,3,'00006'),s(C,K,4.6,'00007'),s(now,G,3.1,'00008')]}]
+  demo=true;reset();say([]);render(true)}
+for(const i of ['r1','r2'])for(let m=1;m<=12;m++)$(i).append(new Option(m+' 月',m))
+$('r2').value=12
+$('r1').onchange=$('r2').onchange=()=>{const ms=files.filter(f=>f.type!=='report').flatMap(f=>f.months);if(!ms.length)return
+  const a=+$('r1').value,b=+$('r2').value,y0=Math.floor(Math.min(...ms)/12),y1=Math.floor(Math.max(...ms)/12)
+  opt.range=a===1&&b===12?null:[y0*12+a-1,y1*12+b-1];render()}
+render()
+</script>
+</body>
+</html>
