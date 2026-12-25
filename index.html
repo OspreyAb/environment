@@ -83,6 +83,7 @@ footer{color:var(--soft);padding:1rem 0 3rem}
 .grid th,.grid td{padding:.25rem .4rem;text-align:center;white-space:normal}.grid th{background:var(--pale);padding:.6rem .4rem}
 .grid .mon{white-space:nowrap;text-align:left;font-weight:700}.grid .adv{text-align:left;width:40%;padding:.5rem .7rem}
 .num{border:0;background:none;color:inherit;font-weight:500;min-width:3rem;width:100%;padding:.3rem}
+.allocnote{background:#fff0bf;color:var(--amber);font-weight:700;border-radius:.6rem;padding:.6rem .9rem}
 table.plan td{white-space:normal}table.plan td:not(:first-child){white-space:nowrap}
 td.red{background:#ffdfe2;color:var(--red)}td.amber{background:#fff0bf;color:var(--amber)}.num.red,.num.amber{font-weight:700}
 .r{color:var(--red);font-weight:700}.y{color:var(--amber)}.g{color:var(--soft)}.s{font-weight:700;color:#1f4b70}
@@ -138,7 +139,7 @@ td.red{background:#ffdfe2;color:var(--red)}td.amber{background:#fff0bf;color:var
 <p><b>貯存只報有剩的廢棄物。</b>全店都沒有剩，才按「本月無貯存」。</p>
 <p><b>產出超過上限，照實填，並通知總公司。</b>超過 10% 以上，要評估辦理廢清書變更。</p>
 </div></details>
-<footer><p>檔案只在你的電腦或手機上讀取，不會上傳，也不會替你送出申報。廢清書的上限只記在你自己的瀏覽器。</p><p>結果是依檔案試算，修改前請先核對磅單和現場紀錄。</p><p id="ver">第 16 版　2026/12/25</p></footer>
+<footer><p>檔案只在你的電腦或手機上讀取，不會上傳，也不會替你送出申報。廢清書的上限只記在你自己的瀏覽器。</p><p>結果是依檔案試算，修改前請先核對磅單和現場紀錄。</p><p id="ver">第 17 版　2026/12/25</p></footer>
 </main>
 
 <script id="core">
@@ -379,6 +380,38 @@ function trial(rows,cap){
     for(let k=j-1;k>i;k--){const x=xs[k-1],[l,h]=R[k-1-i],lo=Math.max(l,to+x.d-(x.max??I)),hi=Math.min(h,to+x.d),from=Math.min(hi,Math.max(lo,to+x.d-x.c));plan[k-1].a2=to;plan[k-1].c2=to+x.d-from;to=from}}
   return {ok:true,n:best[n+1].k,plan:plan.filter(p=>p.c2!==p.c||p.a2!==p.a),total:xs.reduce((t,x)=>t+x.c,0)}}
 
+// ── 超量分配試算：同一年內每月最多到上限，看還有多少放不下 ──
+// 往前月份放不影響聯單；往後放時，每個月底剩下的量不能因此變成負數
+function allocate(rows,cap){
+  const out=[]
+  for(const y of new Set(rows.map(x=>Math.floor(x.m/12)))){
+    const xs=[];for(let m=Math.max(rows[0].m,y*12);m<y*12+12;m++){
+      const x=rows.find(x=>x.m===m),near=[...rows].reverse().find(x=>x.max!==null)
+      const c=!x?0:x.state==='wait'?x.min:x.state==='short'||x.state==='prod'?x.c2:x.c // 聯單證明至少要有的量也算進來
+      xs.push({m,c,d:x?.d||0,max:x?.max??near?.max??null,open:!x||x.state==='wait'})}
+    if(xs.some(x=>x.max===null)||!xs.some(x=>x.c>x.max))continue
+    const first=rows.find(x=>x.m===xs[0].m),known=rows.filter(x=>Math.floor(x.m/12)===y).every(x=>x.b!==null&&x.d!==null)
+    const total=xs.reduce((t,x)=>t+x.c,0),room=xs.reduce((t,x)=>t+x.max,0),rest=Math.max(0,total-room),base={y,from:xs[0].m,to:xs.at(-1).m,total,room,rest,later:xs.filter(x=>x.open).map(x=>x.m),short:null,full:false}
+    // 就算每月都到上限，聯單還是比較多：只能說明，不能硬分
+    if(known){let have=first.b;for(const x of xs){have+=x.max-x.d;if(have<0){base.short={m:x.m,w:-have};break}}}
+    let plan=null
+    if(rest>0)plan=xs.map(x=>x.max)
+    else{
+      const over=xs.filter(x=>x.c>x.max),need=over.reduce((t,x)=>t+x.c-x.max,0),slot=xs.map((x,i)=>i).filter(i=>xs[i].c<xs[i].max)
+      let best=null
+      for(let bits=1;bits<1<<slot.length;bits++){
+        const pickd=slot.filter((_,k)=>bits>>k&1),c2=xs.map(x=>Math.min(x.c,x.max));let left=need
+        for(const i of pickd){const v=Math.min(left,xs[i].max-xs[i].c);c2[i]+=v;left-=v}
+        if(left)continue
+        let a=known?first.b:0,b=a,ok=true
+        if(known)for(let i=0;i<xs.length&&ok;i++){a+=xs[i].c-xs[i].d;b+=c2[i]-xs[i].d;if(b<Math.min(0,a)||cap!==null&&b>cap&&b>a)ok=false}
+        if(!ok)continue
+        const score=pickd.length*1e4+pickd.filter(i=>xs[i].open).length*1e3+pickd.reduce((t,i)=>t+Math.min(...over.map(o=>Math.abs(o.m-xs[i].m))),0)
+        if(!best||score<best.score)best={score,c2}}
+      plan=best?.c2||null}
+    out.push({...base,full:rest>0,plan:plan&&xs.map((x,i)=>({m:x.m,c:x.c,c2:plan[i],max:x.max,open:x.open}))})}
+  return out}
+
 // ── 超量的三種數字，不可混用 ──
 function overYears(rows){
   const years=new Map
@@ -450,7 +483,7 @@ function check(files,today,opt={}){
     if(other.length)questions.push({type:'maxdiff',code:g.code,name:g.name,plan:it.max,file:other})
     if(plan&&!it&&used)questions.push({type:'noplan',code:g.code,name:g.name,proc:g.proc,pname:g.pname})
     else if(rows.some(x=>x.c>0&&x.max===null))questions.push({type:'max',code:g.code,name:g.name,proc:g.proc,pname:g.pname})
-    table.push({...g,rows,fix:changed(rows),cap:cap[g.key]??null,own:manual[g.key]??null,src:mine?'自己填的':it?'廢清書':'',over:overYears(rows),trial:changed(rows)>1||rows.some(x=>x.state==='short')?trial(rows,cap[g.key]??null):null})}
+    table.push({...g,rows,fix:changed(rows),cap:cap[g.key]??null,own:manual[g.key]??null,src:mine?'自己填的':it?'廢清書':'',over:overYears(rows),alloc:allocate(rows,cap[g.key]??null),trial:changed(rows)>1||rows.some(x=>x.state==='short')?trial(rows,cap[g.key]??null):null})}
 
   // 原檔與勾稽表比對：同月份、製程、代碼、項目
   let diffs=0,lacks=0
@@ -478,7 +511,7 @@ function check(files,today,opt={}){
       if(items.length)cards.push({m,kind,missing,late:late(m),items,none:kind==='stock'&&all.every(({x})=>!x.a2&&x.state!=='skip')})}}
   const gaps=raw?['prod','stock'].map(t=>({t,ms:months.concat(Array.from({length:Math.max(0,Math.min(now-1,Math.floor(L/12)*12+11)-L)},(_,i)=>L+1+i)).filter(m=>late(m)&&!(t==='prod'?pf:sf).has(m))})).filter(x=>x.ms.length):[]
   return {raw,report:!!report,start,L,months,table,questions,cards,gaps,red,amber,big,diffs,lacks,now,shipCount:ships.size,site:raw?[...pf.values()][0].site:report.site}}
-return {S,fmt,roc,short,dueText,mOf,readRows,parseFile,parsePlan,check,trial,Bad}
+return {S,fmt,roc,short,dueText,mOf,readRows,parseFile,parsePlan,check,trial,allocate,Bad}
 })()
 </script>
 
@@ -613,7 +646,7 @@ function render(jump){
   const ask=[...r.gaps.map(drawGap),...r.questions.map(drawQ)]
   if(ask.length)out.push(sec('先確認這些事',ask))
   out.push(drawTables(r))
-  const over=r.table.filter(g=>g.over.length)
+  const over=r.table.filter(g=>g.over.length||g.alloc.length)
   if(over.length)out.push(sec('產出超過核准上限',over.map(drawOver)))
   if(r.cards.length){const d=el('details','',el('summary','','照著改：一個月一張清單，可以打勾（'+r.cards.length+' 張）'),el('p','soft','從最早的月份開始改。聯單不能改。修改前請先看磅單和現場紀錄。全部改完後，重新下載檔案再檢查一次。'),...r.cards.map(drawCard));d.open=openCards;d.ontoggle=()=>openCards=d.open;out.push(d)}
   out.push(el('div','act noprint',btn('複製要改的清單',e=>copyList(e.target,r)),window===window.top&&btn('列印',()=>print()),btn('回到最上面',()=>scrollTo({top:0,behavior:'smooth'}))))
@@ -666,9 +699,27 @@ function drawGroup(g,rows){
     i.onchange=()=>{const t=i.value.trim();if(t&&!/^\d{1,6}(\.\d{1,6})?$/.test(t)){m.textContent='請填數字，例如 5';return}setLimit(kind,g.key,t?Math.round(+t*Core.S):null)}
     return el('label','pickrow',label,i,m)}
   const lim=g.rows.at(-1).max
-  return el('div','group',t,el('details','noprint',el('summary','','自己填上限或貯存容量'+(g.trial?'／想少改幾個月？':'')),
+  return el('div','group',t,...g.alloc.map(o=>el('p','allocnote','分配試算：'+allocText(o)+'。')),el('details','noprint',el('summary','','自己填上限或貯存容量'+(g.trial?'／想少改幾個月？':'')),
     field('manual','每月最大產生量（公噸，照廢清書填。不填就用'+(g.src==='廢清書'?'廢清書':'檔案')+'的數字'+(g.own===null&&lim!==null?' '+fmt(lim):'')+'）',g.own,'不用改就空白'),
     field('cap','貯存容量（公噸，不是立方公尺）',g.cap,'不知道可以不填'),g.trial&&drawTrial(g)))}
+const mm=(a,b)=>a===b?short(a):(a%12+1)+'～'+short(b)
+function allocText(o){
+  const yr='民國 '+(o.y-1911)+' 年 '
+  return o.full?yr+mm(o.from,o.to)+'已全部填到最大量，但仍有 '+fmt(o.rest)+' 公噸超過'
+    :o.plan?yr+'分配到其他月份後，每個月都在最大量以內，沒有剩下超過的量'
+    :yr+'總量沒有超過，但受聯單或貯存容量限制，沒辦法分配到每月都在最大量以內'}
+function drawAlloc(o){
+  const b=el('div','box',el('p','allocnote','分配試算：'+allocText(o)+'。'))
+  b.append(el('p','','全年產出 '+fmt(o.total)+'，'+mm(o.from,o.to)+'最多可以填 '+fmt(o.room)+(o.rest?'，超過 '+fmt(o.rest):'')+'（公噸）。'))
+  if(o.later.length)b.append(el('p','warn',mm(o.later[0],o.later.at(-1))+'還沒申報，這裡先當作可以用。之後的實際產出要再加進來，'+(o.rest?'超過的量會更多。':'結果可能會變。')))
+  if(o.short)b.append(el('p','warn','到 '+short(o.short.m)+'為止，就算每月都填到最大量，聯單還是多 '+fmt(o.short.w)+' 公噸，數字對不起來，請通知總公司。'))
+  if(o.plan){
+    const t=el('table','plan'),h=el('tr','');['月份','原本','分配後','差多少'].forEach(x=>h.append(el('th','',x)))
+    t.append(el('thead','',h),el('tbody','',...o.plan.map(x=>{const v=x.c2-x.c;return el('tr','',el('td','',short(x.m)+(x.open?'（未報）':'')),el('td',x.c>x.max?'red':'',fmt(x.c)),el('td','',el('b','',fmt(x.c2))),el('td','',v?(v>0?'＋':'－')+fmt(Math.abs(v)):'0'))})))
+    if(o.rest)t.append(el('tfoot','',el('tr','',el('td','',el('b','','放不下')),el('td',''),el('td','red',fmt(o.rest)),el('td',''))))
+    b.append(t)}
+  b.append(el('p','soft','這是試算，用來看核准量夠不夠。申報時，產出要報在實際發生的月份；只有查到當初填錯月份，才可以改。'))
+  return b}
 function drawTrial(g){
   const t=g.trial,b=el('div','box',el('h3','','少改幾個月的試算'))
   if(!t.ok){b.append(el('p','',el('b','','沒辦法只靠調整月份處理。'),t.why));return b}
@@ -696,9 +747,11 @@ addEventListener('keydown',e=>{if(e.key==='Escape')hideTip()})
 function drawOver(g){
   const c=el('div','card',el('h3','',g.name+' '+g.code+(g.proc?'（製程 '+g.proc+'）':'')))
   const hit=g.rows.filter(x=>x.over)
-  c.append(el('div','months',...hit.map(x=>el('span','',roc(x.m).replace('民國 ','')+'：',el('b','',fmt(x.c)),'（上限 '+fmt(x.max)+'）'))))
+  if(hit.length)c.append(el('div','months',...hit.map(x=>el('span','',roc(x.m).replace('民國 ','')+'：',el('b','',fmt(x.c)),'（上限 '+fmt(x.max)+'）'))))
   if(hit.some(x=>x.max&&x.c>=x.max*50))c.append(el('p','warn','數字大很多，是不是把公斤填成公噸了？1000 公斤是 1 公噸。'))
-  c.append(el('ol','',el('li','','拿磅單核對數字和單位。'),el('li','','填錯了才改。',el('b','','不要為了不超過而改小，或移到別的月份。')),el('li','','確實這麼多，請通知總公司'+(hit.some(x=>x.big)?'，評估辦理廢清書變更。':'。'))))
+  c.append(el('ol','',el('li','','拿磅單核對數字和單位。'),el('li','','填錯了才改。',el('b','','不要為了不超過而改小。')),el('li','','確實這麼多，請通知總公司'+(hit.some(x=>x.big)?'，評估辦理廢清書變更。':'。'))))
+  c.append(...g.alloc.map(drawAlloc))
+  if(!g.over.length)return c
   const d=el('details','',el('summary','','年度總量（給總公司評估）'))
   for(const o of g.over){
     d.append(el('h3','','民國 '+(o.y-1911)+' 年'),el('ul','',el('li','','產出合計 '+fmt(o.total)+'，全年上限合計 '+fmt(o.cap)),el('li','','各月超出加總：'+fmt(o.each)),el('li','','全年最低超出量：'+fmt(o.least)),el('li','','只往後面月份安排，年底還剩：'+fmt(o.rest))))
@@ -735,6 +788,7 @@ async function copyList(b,r){
   const t=[(demo?'【範例】':'')+r.site+' 事廢申報要處理的項目']
   for(const x of r.gaps)t.push('・缺'+span(x.ms)+'的'+LABEL[x.t].replace('每月','')+'檔，請查是否漏報')
   for(const g of r.table)for(const x of g.rows)if(x.level===2)t.push('□ '+roc(x.m)+' '+g.name+' '+g.code+'：'+x.red.join('；'))
+  for(const g of r.table)for(const o of g.alloc)t.push('・'+g.name+' '+g.code+' 分配試算：'+allocText(o))
   for(const g of r.table)for(const x of g.rows)if(x.state==='wait'&&x.min)t.push('・'+roc(x.m)+' '+g.name+' '+g.code+'：產出至少 '+fmt(x.min))
   try{await navigator.clipboard.writeText(t.join('\n'));b.textContent='✓ 已複製，可以貼到 LINE'}
   catch{const a=el('textarea','');a.value=t.join('\n');a.rows=8;b.after(a);b.textContent='請長按下面文字複製'}}
