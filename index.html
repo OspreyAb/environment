@@ -104,7 +104,7 @@ td.red{background:#ffdfe2;color:var(--red)}td.amber{background:#fff0bf;color:var
 <div id="step1">
 <div class="box" id="drop">
 <button class="main" id="pick" type="button">選擇檔案</button>
-<p>可以一次選很多個，也可以直接拖到這裡</p>
+<p>可以一次選很多個，也可以直接拖到這裡。沒有放齊，也會先檢查產出有沒有超過上限</p>
 <input type="file" id="file" multiple accept=".xls,.xlsx,.htm,.html,.pdf" hidden>
 <ul class="need" id="need"></ul>
 </div>
@@ -118,7 +118,7 @@ td.red{background:#ffdfe2;color:var(--red)}td.amber{background:#fff0bf;color:var
 <ol>
 <li><b>每月產出</b>：查「產出情形申報」，一個月下載一份。</li>
 <li><b>貯存</b>：進「廢棄物貯存情形申報」，按 <span class="key">申報查詢</span>，選 1 月到最近一個月，選 <span class="key">產生EXCEL檔</span>，再按 <span class="key">查詢</span>。</li>
-<li><b>一般聯單</b>：查整年的聯單，下載一份。</li>
+<li><b>一般聯單</b>：進「委託及共同處理」的事業機構查詢，查整年，下載一份。</li>
 <li><b>再利用聯單</b>：廚餘、回收物等再利用的聯單，和一般聯單在不同的地方查。也是查整年，下載一份。</li>
 <li><b>勾稽表</b>：總公司或系統的勾稽 Excel。單獨放這份也能檢查。</li>
 <li><b>廢清書</b>：廢清書系統印出的 PDF（不是掃描檔）。放一次就會記在這台裝置上，下次不用再放。</li>
@@ -141,7 +141,7 @@ td.red{background:#ffdfe2;color:var(--red)}td.amber{background:#fff0bf;color:var
 <p><b>貯存只報有剩的廢棄物。</b>全店都沒有剩，才按「本月無貯存」。</p>
 <p><b>產出超過上限，照實填，並通知總公司。</b>超過 10% 以上，要評估辦理廢清書變更。</p>
 </div></details>
-<footer><p>檔案只在你的電腦或手機上讀取，不會上傳，也不會替你送出申報。廢清書的上限只記在你自己的瀏覽器。</p><p>結果是依檔案試算，修改前請先核對磅單和現場紀錄。</p><p id="ver">第 19 版　2026/12/28</p></footer>
+<footer><p>檔案只在你的電腦或手機上讀取，不會上傳，也不會替你送出申報。廢清書的上限只記在你自己的瀏覽器。</p><p>結果是依檔案試算，修改前請先核對磅單和現場紀錄。</p><p id="ver">第 20 版　2026/12/28</p></footer>
 </main>
 
 <script id="core">
@@ -161,6 +161,8 @@ function weight(v,where){
   if(!s)return 0
   need(/^\d*\.?\d+(e[+-]?\d+)?$/i.test(s)&&+s<1e7,where+' 的重量「'+s+'」看不懂')
   return Math.round(+s*S)}
+// 系統檔的核准量有小數誤差（22.96 會寫成 22.9599991），取到小數 4 位再比
+const limitOf=(v,where)=>Math.round(weight(v,where)/1e3)*1e3
 function monthOf(v,where){
   const s=String(v??'').trim()
   if(/^\d{5}(\.\d+)?$/.test(s)){const d=new Date(Math.round((+s-25569)*864e5));return mOf(d.getUTCFullYear(),d.getUTCMonth()+1)}
@@ -256,7 +258,7 @@ const pad=x=>/^\d+$/.test(x)?String(x).padStart(6,'0'):String(x||'').trim()
 // 認出是哪一種檔案，轉成統一格式
 function parseFile(name,rows){
   rows=[...rows].map(r=>r?[...r].map(x=>String(x??'').trim()):[])
-  const h=rows.findIndex(r=>r.includes('清運日期時間')||r.includes('再利用者代碼')||r.includes('廢棄物暫存重量')||r.includes('申報項目'))
+  const h=rows.findIndex(r=>r.includes('清運日期時間')||r.some(x=>x.startsWith('聯單編號'))&&r.includes('清運日期')||r.includes('廢棄物暫存重量')||r.includes('申報項目'))
   need(h>=0,'認不出這個檔案。請放系統下載的產出、貯存、一般聯單、再利用聯單或勾稽表')
   const head=rows[h],col=t=>head.findIndex(x=>x.startsWith(t)),body=rows.slice(h+1).map((r,i)=>({r,at:'第 '+(h+i+2)+' 列'})).filter(x=>x.r.some(Boolean))
   const get=(r,i)=>i<0?'':r[i]||''
@@ -269,22 +271,23 @@ function parseFile(name,rows){
       need(get(r,c.w),at+' 聯單沒有重量，請重新下載')
       list.push({id:[get(r,c.org),get(r,c.y),seq(get(r,c.no)),get(r,c.code)].join('-'),no:seq(get(r,c.no)),org:get(r,c.org),site:get(r,c.site),m:monthOf(get(r,c.date),at),day:dayText(get(r,c.date)),code:get(r,c.code),name:get(r,c.name),w:weight(get(r,c.w),at),ok:get(r,c.ok1)==='Y'&&get(r,c.ok2)==='Y',no2:get(r,c.ok1)==='N'||get(r,c.ok2)==='N',who:get(r,c.who)})}
     return {type:'ship',name,list,orgs:[...new Set(list.map(x=>x.org).filter(Boolean))],months:[...new Set(list.map(x=>x.m))]}}
-  // 再利用聯單：廚餘、回收物等，在系統另一個地方下載，欄位和一般聯單不同
-  if(head.includes('再利用者代碼')){
-    const c={no:col('聯單編號'),org:col('[事業機構代碼'),site:col('[事業機構名稱'),date:col('清運日期'),sent:col('運送日期'),got:col('回收日期'),ok1:col('清除者是否確認'),ok2:col('再利用者是否確認'),code:col('物質代碼'),name:col('物質名稱'),w:col('申報重量'),proc:col('製程代碼'),pname:col('製程名稱'),who:col('清除者名稱')}
-    need([c.no,c.org,c.date,c.sent,c.ok1,c.ok2,c.code,c.w].every(i=>i>=0),'再利用聯單檔的欄位不完整，請重新下載')
-    need(body.length,'這份再利用聯單沒有資料，請確認查詢的日期')
+  // 「委託及共同處理」和「再利用」查詢頁下載的聯單：一列一張，有寫製程
+  if(head.includes('清運日期')&&col('聯單編號')>=0){
+    const reuse=head.includes('再利用者代碼'),kind=reuse?'再利用聯單':'一般聯單',any=(...l)=>l.map(col).find(i=>i>=0)??-1
+    const c={no:col('聯單編號'),org:any('[事業機構代碼','事業機構代碼'),site:any('[事業機構名稱','事業機構名稱'),date:col('清運日期'),sent:col('運送日期'),got:any('回收日期','收受日期'),ok1:any('清除者是否確認','清除者確認'),ok2:any('再利用者是否確認','處理者確認','處理者是否確認'),code:any('物質代碼','廢棄物代碼'),name:any('物質名稱','廢棄物名稱'),w:col('申報重量'),proc:col('製程代碼'),pname:col('製程名稱'),who:col('清除者名稱')}
+    need([c.no,c.org,c.date,c.sent,c.ok1,c.ok2,c.code,c.w].every(i=>i>=0),kind+'檔的欄位不完整，請重新下載')
+    need(body.length,'這份'+kind+'沒有資料，請確認查詢的日期')
     const seen=new Set(),list=[],wait=[]
     for(const {r,at} of body){
       const same=r.join('|');if(seen.has(same))continue;seen.add(same)
-      // 編號＝管制編號＋民國年＋流水號，和一般聯單共用同一套號碼，所以用一樣的格式防止重複
+      // 編號＝管制編號＋民國年＋流水號，各種聯單共用同一套號碼，所以用一樣的格式防止重複
       const full=get(r,c.no),k=full.match(/^([A-Z0-9]{8})(\d{3})(\d{5,})$/i),no=k?k[3]:full,ok1=get(r,c.ok1),ok2=get(r,c.ok2),code=get(r,c.code)
-      need(full&&code,at+' 再利用聯單缺少編號或代碼，請重新下載')
-      const it={id:(k?k.slice(1).join('-'):full)+'-'+code,no,reuse:true,org:get(r,c.org),site:get(r,c.site),m:monthOf(get(r,c.date),at),dn:dayOf(get(r,c.date)),day:dayText(get(r,c.date)),code,name:get(r,c.name),proc:get(r,c.proc)?pad(get(r,c.proc)):'',pname:get(r,c.pname),w:weight(get(r,c.w),at),ok:ok1==='Y'&&ok2==='Y',no2:ok1==='N'||ok2==='N',who:get(r,c.who)}
+      need(full&&code,at+' '+kind+'缺少編號或代碼，請重新下載')
+      const it={id:(k?k.slice(1).join('-'):full)+'-'+code,no,reuse,org:get(r,c.org),site:get(r,c.site),m:monthOf(get(r,c.date),at),dn:dayOf(get(r,c.date)),day:dayText(get(r,c.date)),code,name:get(r,c.name),proc:get(r,c.proc)?pad(get(r,c.proc)):'',pname:get(r,c.pname),w:weight(get(r,c.w),at),ok:ok1==='Y'&&ok2==='Y',no2:ok1==='N'||ok2==='N',who:get(r,c.who)}
       if(!get(r,c.sent)&&!get(r,c.got)&&!ok1&&!ok2){wait.push(it);continue} // 先開好、還沒清走的聯單，重量只是預填
-      need(get(r,c.w),at+' 再利用聯單沒有重量，請重新下載')
+      need(get(r,c.w),at+' '+kind+'沒有重量，請重新下載')
       list.push(it)}
-    return {type:'reuse',name,list,wait,orgs:[...new Set([...list,...wait].map(x=>x.org).filter(Boolean))],months:[...new Set(list.map(x=>x.m))]}}
+    return {type:reuse?'reuse':'ship',name,list,wait,orgs:[...new Set([...list,...wait].map(x=>x.org).filter(Boolean))],months:[...new Set(list.map(x=>x.m))]}}
   if(head.includes('廢棄物暫存重量')){
     const c={date:col('申報日期時間'),proc:col('製程'),code:col('廢棄物代碼'),w:col('廢棄物暫存重量')},list=[],months=new Set
     need(c.date>=0&&c.code>=0,'貯存檔的欄位不完整，請重新下載')
@@ -302,7 +305,7 @@ function parseFile(name,rows){
       if(r[2])g={proc:pad(r[2]),pname:r[3]||''}
       if(r[5])g={...g,code:r[5],name:r[6]||''}
       if(!/^[A-Z]-\d{4}$/.test(g.code||'')||!['產出','貯存','聯單'].includes(r[7]))continue
-      const max=empty(r[8])?null:weight(r[8],at),avg=empty(r[9])?null:weight(r[9],at)
+      const max=empty(r[8])?null:limitOf(r[8],at),avg=empty(r[9])?null:limitOf(r[9],at)
       for(const [i,m] of cols)if(!empty(r[i]))list.push({m,...g,item:r[7],max,avg,w:weight(r[i],at)})}
     need(list.length,'勾稽表裡沒有數字')
     return {type:'report',name,site,list,orgs:[...orgs],months:cols.map(x=>x[1])}}
@@ -314,7 +317,7 @@ function parseFile(name,rows){
     if(get(r,c.org))orgs.add(get(r,c.org));site=get(r,c.site)||site
     const m=monthOf(get(r,c.date),at);months.add(m)
     if(get(r,c.item)!=='產出'||get(r,c.kind)!=='廢棄物')continue
-    list.push({m,proc:pad(get(r,c.proc)),pname:get(r,c.pname),code:get(r,c.code),name:get(r,c.name),w:weight(get(r,c.w),at),max:get(r,c.max)?weight(get(r,c.max),at):null,avg:get(r,c.avg)?weight(get(r,c.avg),at):null})}
+    list.push({m,proc:pad(get(r,c.proc)),pname:get(r,c.pname),code:get(r,c.code),name:get(r,c.name),w:weight(get(r,c.w),at),max:get(r,c.max)?limitOf(get(r,c.max),at):null,avg:get(r,c.avg)?limitOf(get(r,c.avg),at):null})}
   return {type:'prod',name,list,site,orgs:[...orgs],months:[...months]}}
 
 // 讀廢清書 PDF 的文字（每頁一段）。只取核准量，不取個人資料
@@ -344,16 +347,20 @@ function parsePlan(pages){
 function forward(g,months,open,ctx){
   let b=open;const rows=[],{pick,cap,L,late}=ctx,pk=pick[g.key]||{},cp=cap[g.key]??null
   for(const m of months){
-    const C=ctx.cell(g,'prod',m),A=ctx.cell(g,'stock',m),ship=g.ship.get(m),d=ctx.inRange(m)?ship?.w||0:null
+    const C=ctx.cell(g,'prod',m),A=ctx.cell(g,'stock',m),ship=g.ship.get(m),d=ctx.noShip&&!ship?null:ctx.inRange(m)?ship?.w||0:null
     const c=C.v,a=A.v,max=ctx.limit(g,m,'max'),avg=ctx.limit(g,m,'avg')
     const x={m,b,c,a,d,cb:C.missing,ab:A.missing,az:A.blank&&!A.missing,max,avg,ids:ship?.ids||[],c2:c,a2:a,red:[],amber:[],cell:{},say:[],state:'ok'}
     const mark=(k,col)=>{if(x.cell[k]!=='red')x.cell[k]=col}
     const bad=(k,t)=>{x.red.push(t);mark(k,'red')},warn=(k,t)=>{x.amber.push(t);mark(k,'amber')}
     rows.push(x)
     const pl=g.plans.get(m)
-    if(pl?.soon)x.say.push('另有 '+pl.soon+' 張再利用聯單還沒清走，先不算')
-    if(pl?.late)warn('ship',pl.late+' 張再利用聯單過了清運日還沒確認，先不算')
+    if(pl?.soon)x.say.push('另有 '+pl.soon+' 張聯單還沒清走，先不算')
+    if(pl?.late)warn('ship',pl.late+' 張聯單過了清運日還沒確認，先不算')
     if(g.skip){x.state='skip';x.b=null;warn('ship',g.skip)}
+    else if(ctx.part){ // 檔案還沒放齊：不推算暫存，只看有沒有超過上限
+      x.state='part';x.b=null
+      if(C.missing){if(d&&max!==null&&d>max)warn('ship','聯單比每月上限多 '+fmt(d-max)+'，請放產出檔確認有沒有超量')}
+      else if(!c)x.say.push('沒有產出');else if(max!==null&&c<=max)x.say.push('沒有超過上限')}
     else if(d===null){x.state='range';warn('ship','聯單沒有查到這個月，請補下載');b=a}
     else if(m===L&&C.missing){ // 最新月份還沒報產出：只提示最低產出量，不亮紅底
       x.state='wait';x.min=Math.max(0,d-b);x.a2=Math.max(0,b-d)
@@ -385,7 +392,7 @@ const changed=rows=>rows.filter(x=>x.state!=='wait'&&(x.c2!==x.c||x.a2!==x.a)).l
 // ── 少改幾個月的試算：聯單、總產出不變，產出 0～上限，暫存 0～容量，更動月份最少 ──
 function trial(rows,cap){
   const xs=rows.filter(x=>x.state!=='wait'),n=xs.length,I=Infinity
-  if(!n||xs.some(x=>x.state==='skip'||x.state==='range'))return null
+  if(!n||xs.some(x=>x.state==='skip'||x.state==='range'||x.state==='part'))return null
   if(xs.some(x=>x.over))return {ok:false,why:'有月份超過核准上限，要先查明磅單並通知總公司，不能靠移動月份處理。'}
   const open=xs[0].b;let sum=open
   for(const x of xs){sum+=x.c-x.d;if(sum<0)return {ok:false,why:'到 '+roc(x.m)+'為止，上月剩下加全部產出，還比聯單少 '+fmt(-sum)+' 公噸。後面月份的產出不能拿來補，請查有沒有漏報產出。',m:x.m}}
@@ -416,7 +423,7 @@ function allocate(rows,cap){
     const xs=[];for(let m=Math.max(rows[0].m,y*12);m<y*12+12;m++){
       const x=rows.find(x=>x.m===m),near=[...rows].reverse().find(x=>x.max!==null)
       const c=!x?0:x.state==='wait'?x.min:x.state==='short'||x.state==='prod'?x.c2:x.c // 聯單證明至少要有的量也算進來
-      xs.push({m,c,d:x?.d||0,max:x?.max??near?.max??null,open:!x||x.state==='wait'})}
+      xs.push({m,c,d:x?.d||0,max:x?.max??near?.max??null,open:!x||x.state==='wait'||x.state==='part'&&x.cb})}
     if(xs.some(x=>x.max===null)||!xs.some(x=>x.c>x.max))continue
     const first=rows.find(x=>x.m===xs[0].m),known=rows.filter(x=>Math.floor(x.m/12)===y).every(x=>x.b!==null&&x.d!==null)
     const total=xs.reduce((t,x)=>t+x.c,0),room=xs.reduce((t,x)=>t+x.max,0),rest=Math.max(0,total-room),base={y,from:xs[0].m,to:xs.at(-1).m,total,room,rest,later:xs.filter(x=>x.open).map(x=>x.m),short:null,full:false}
@@ -455,7 +462,7 @@ function overYears(rows){
 // opt：gone 已清走的項目、pick 改選產出、cap 貯存容量、range 聯單查詢月份 [起,迄]、assign 聯單製程
 function check(files,today,opt={}){
   const {gone={},pick={},cap={},range=null,assign={},plan=null,manual={}}=opt
-  const report=files.filter(f=>f.type==='report').at(-1),raw=['prod','stock','ship'].every(t=>files.some(f=>f.type===t))
+  const report=files.filter(f=>f.type==='report').at(-1),has=t=>files.some(f=>f.type===t),full=['prod','stock','ship'].every(has),raw=full||!report&&files.length>0,part=raw&&!full
   need(raw||report,'檔案不齊')
   const groups=new Map,pf=new Map,sf=new Map,ships=new Map
   const group=(code,proc,name,pname)=>{const key=code+'|'+proc;if(!groups.has(key))groups.set(key,{key,code,proc,name:'',pname:'',prod:new Map,stock:new Map,ship:new Map,max:new Map,avg:new Map,plans:new Map});const g=groups.get(key);g.name||=name||'';g.pname||=pname||'';return g}
@@ -466,7 +473,7 @@ function check(files,today,opt={}){
     for(const f of files){
       if(f.type==='prod')f.months.forEach(m=>pf.set(m,f))
       if(f.type==='stock')f.months.forEach(m=>sf.set(m,f))
-      if(f.type==='reuse')for(const s of f.wait)waits.set(s.id,s)
+      if(f.type==='reuse'||f.type==='ship')for(const s of f.wait||[])waits.set(s.id,s)
       if(f.type==='ship'||f.type==='reuse'){const mine=new Map;for(const s of f.list){const o=mine.get(s.id);mine.set(s.id,o?{...o,w:o.w+s.w}:s)}for(const [k,s] of mine)ships.set(k,s)}}
     for(const [m,f] of pf)for(const p of f.list)if(p.m===m){const g=group(p.code,p.proc,p.name,p.pname);inc(g.prod,m,p.w);g.max.set(m,p.max);g.avg.set(m,p.avg)}
     for(const [m,f] of sf)for(const s of f.list)if(s.m===m&&(s.w||groups.has(s.code+'|'+s.proc)))inc(group(s.code,s.proc,s.name).stock,m,s.w)
@@ -508,20 +515,20 @@ function check(files,today,opt={}){
   // 上限依序採用：自己填的 → 廢清書 → 申報檔裡的
   const near=(map,m)=>{if(map.has(m))return map.get(m);const k=[...map.keys()].sort((a,b)=>Math.abs(a-m)-Math.abs(b-m)||a-b)[0];return k===undefined?null:map.get(k)}
   const inPlan=g=>plan?.items.find(x=>x.code===g.code&&x.proc===g.proc),covers=m=>!plan?.from||m>=plan.from
-  const ctx={pick,cap,L,late,
+  const ctx={pick,cap,L,late,part,noShip:part&&!has('ship'),
     limit:(g,m,k)=>k==='max'&&manual[g.key]!=null?manual[g.key]:inPlan(g)&&covers(m)?inPlan(g)[k]:near(g[k],m),
     inRange:m=>!raw||!range||m>=range[0]&&m<=range[1],
     cell:(g,t,m)=>{const has=g[t].has(m),file=raw?(t==='prod'?pf:sf).has(m):has;return {v:g[t].get(m)||0,blank:!has,missing:!file}}}
   const table=[]
   for(const g of [...groups.values()].sort((a,b)=>a.key<b.key?-1:1)){
     if(![...g.prod.values(),...g.stock.values()].some(Boolean)&&!g.ship.size)continue
-    if(raw&&!g.ship.size&&!g.skip&&[...g.prod.values()].some(w=>w>0)){
+    if(full&&!g.ship.size&&!g.skip&&[...g.prod.values()].some(w=>w>0)){
       const fromRep=(report?.list||[]).filter(x=>x.item==='聯單'&&x.code===g.code&&x.proc===g.proc&&x.m>=start&&x.m<=L&&x.w)
       if(fromRep.length){fromRep.forEach(x=>addShip(g,x));g.fromReport=true}
       else{questions.push({type:'gone',key:g.key,code:g.code,name:g.name,total:[...g.prod.values()].reduce((a,b)=>a+b,0),yes:!!gone[g.key],noReuse:!files.some(f=>f.type==='reuse')});if(gone[g.key])g.skip='清運紀錄還沒放進來，先不檢查'}}
     const prev=raw&&sf.has(start-1)?g.stock.get(start-1)||0:known.get(g.key+'|'+(start-1))??null
     let rows=forward(g,months,prev??0,ctx)
-    if(prev===null&&!g.skip){ // 期初未知：先按 0，若「期初有剩」能讓更多月份對上才採用，並請使用者確認
+    if(prev===null&&!g.skip&&!part){ // 期初未知：先按 0，若「期初有剩」能讓更多月份對上才採用，並請使用者確認
       const x=rows[0],guess=x.a+(x.d||0)-x.c
       if(x.state!=='wait'&&guess>0){const alt=forward(g,months,guess,ctx);if(changed(alt)<changed(rows)){rows=alt;questions.push({type:'open',code:g.code,name:g.name,m:start-1,w:guess})}}}
     const it=inPlan(g),mine=manual[g.key]!=null,used=rows.some(x=>x.c||x.d)
@@ -555,8 +562,8 @@ function check(files,today,opt={}){
       const items=all.filter(({x})=>x.state!=='wait'&&x[k+'2']!==x[k]).map(({g,x})=>({code:g.code,name:g.name,proc:g.proc,from:x[k],blank:x[k+'b'],to:x[k+'2'],b:x.b,c:x.c2,d:x.d,a:x.a2,min:x.state==='short'}))
       const missing=raw&&!(kind==='prod'?pf:sf).has(m)
       if(items.length)cards.push({m,kind,missing,late:late(m),items,none:kind==='stock'&&all.every(({x})=>!x.a2&&x.state!=='skip')})}}
-  const gaps=raw?['prod','stock'].map(t=>({t,ms:months.concat(Array.from({length:Math.max(0,Math.min(now-1,Math.floor(L/12)*12+11)-L)},(_,i)=>L+1+i)).filter(m=>late(m)&&!(t==='prod'?pf:sf).has(m))})).filter(x=>x.ms.length):[]
-  return {raw,report:!!report,start,L,months,table,questions,cards,gaps,red,amber,big,diffs,lacks,now,shipCount:ships.size,site:raw?[...pf.values()][0].site:report.site}}
+  const gaps=full?['prod','stock'].map(t=>({t,ms:months.concat(Array.from({length:Math.max(0,Math.min(now-1,Math.floor(L/12)*12+11)-L)},(_,i)=>L+1+i)).filter(m=>late(m)&&!(t==='prod'?pf:sf).has(m))})).filter(x=>x.ms.length):[]
+  return {raw,part,noProd:part&&!has('prod'),report:!!report,start,L,months,table,questions,cards,gaps,red,amber,big,diffs,lacks,now,shipCount:ships.size,site:raw?[...pf.values()][0]?.site||[...ships.values()].find(s=>s.site)?.site||'':report.site}}
 return {S,fmt,roc,short,dueText,mOf,readRows,parseFile,parsePlan,check,trial,allocate,Bad}
 })()
 </script>
@@ -663,7 +670,7 @@ function span(ms){ms=[...new Set(ms)].sort((a,b)=>a-b);const many=ms.length&&Mat
 function drawNeed(){
   const row=(type,hint)=>{const mine=files.filter(f=>f.type===type),ok=mine.length>0,ms=mine.flatMap(f=>f.months)
     const text=!ok?hint:type==='ship'||type==='reuse'?'已放入，共 '+mine.reduce((n,f)=>n+f.list.length,0)+' 筆'+(ms.length?'（'+span(ms)+'）':''):'已放入 '+span(ms)
-    const held=new Set(files.flatMap(f=>f.type==='reuse'?f.list.map(s=>s.id):[])),later=type==='reuse'?new Set(mine.flatMap(f=>f.wait.map(s=>s.id)).filter(k=>!held.has(k))).size:0
+    const held=new Set(files.flatMap(f=>f.type==='reuse'||f.type==='ship'?f.list.map(s=>s.id):[])),later=type==='reuse'||type==='ship'?new Set(mine.flatMap(f=>(f.wait||[]).map(s=>s.id)).filter(k=>!held.has(k))).size:0
     return el('li',ok?'ok':'',el('span','mark',ok?'✓':'○'),el('div','',el('b','',LABEL[type]),el('div','soft',text+(later?'。另有 '+later+' 張還沒清走，先不算':''))))}
   $('need').replaceChildren(row('prod','一個月一份'),row('stock','整年一份'),row('ship','整年一份'),row('reuse','整年一份。廚餘、回收物多半在這份。沒有再利用就不用放'),row('report','一份。只放這份也能檢查'),planRow())
   $('pick').textContent=files.length?'再加檔案':'選擇檔案'
@@ -677,14 +684,17 @@ function planRow(){const o=orgNow(),n=Object.values(store).filter(x=>x.items).le
 function render(jump){
   drawNeed();drawPlan();hideTip()
   const R=$('result'),lack=['prod','stock','ship'].filter(t=>!files.some(f=>f.type===t)),rep=files.some(f=>f.type==='report')
-  if(!files.length||lack.length&&!rep){
-    R.hidden=!files.length
-    R.replaceChildren(...(files.length?[el('div','sum ask','還差：'+lack.map(t=>LABEL[t]).join('、'),el('p','','三種都放入就會自動檢查。只有勾稽表的話，單獨放勾稽表也可以。'))]:[]))
-    return}
+  if(!files.length){R.hidden=true;R.replaceChildren();return}
   let r
   try{r=last=Core.check(files,new Date(),{...opt,cap:rec().cap||{},manual:rec().manual||{},plan:rec().items?rec():null})}
   catch(e){console.error(e);R.hidden=false;R.replaceChildren(el('div','sum',e instanceof Core.Bad?e.message:'檢查時出了問題',el('p','','請按「全部清除」，重新下載檔案再試一次。')));return}
-  const head=el('div','sum'+(r.red?'':r.amber||r.gaps.length||r.questions.length?' ask':' good'),
+  const prods=r.table.flatMap(g=>g.rows).filter(x=>!x.cb),overs=prods.filter(x=>x.over).length,unknown=r.table.filter(g=>g.rows.some(x=>!x.cb&&x.c&&x.max===null)).map(g=>g.name)
+  const head=r.part?el('div','sum'+(overs?'':r.noProd||unknown.length||r.amber?' ask':' good'),
+    r.noProd?'還沒放產出檔，不能檢查有沒有超過上限':overs?'有 '+overs+' 筆產出超過上限':unknown.length===r.table.length?'檔案裡沒有上限，不能檢查有沒有超過':unknown.length?'有上限的項目，產出都沒有超過':'✓ 產出都沒有超過上限',
+    unknown.length>0&&el('p','r','沒有上限可以比：'+unknown.join('、')+'。請放入廢清書 PDF，或在該項表格下方自己填。'),
+    el('p','',r.site||''),
+    !r.noProd&&el('p','','已檢查 '+span(files.filter(f=>f.type==='prod').flatMap(f=>f.months))+'的產出。'+(r.amber?'黃底 '+r.amber+' 筆，請確認。':'')),
+    el('p','','現在只先看上限。還差：'+lack.map(t=>LABEL[t]).join('、')+'。放齊後會再檢查暫存和清運對不對。')):el('div','sum'+(r.red?'':r.amber||r.gaps.length||r.questions.length?' ask':' good'),
     r.red?'有 '+r.red+' 格要優先處理':r.amber||r.gaps.length||r.questions.length?'數字對得上，有幾件事請確認':'✓ 都填對了，不用改',
     el('p','',(demo?'【範例】':'')+(r.site||'')),
     el('p','','檢查 '+roc(r.start)+' 到 '+roc(r.L)+(r.raw?'':'（只用勾稽表）')+'。紅底 '+r.red+' 筆，黃底 '+r.amber+' 筆。'),
@@ -714,8 +724,8 @@ function drawQ(q){
   if(q.type==='maxdiff')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','','每月上限兩邊不一樣：廢清書 ',el('b','',fmt(q.plan)),'，申報檔 ',el('b','',q.file.map(fmt).join('、')),'。'),el('p','','現在用廢清書的數字檢查。請確認放的是不是最新核准的廢清書。'))
   if(q.type==='noplan')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','',el('b','','廢清書裡沒有這一項'),(q.proc?'（製程 '+q.proc+' '+q.pname+'）':'')+'，但有申報或聯單。'),el('p','','請確認製程有沒有選錯，或通知總公司確認廢清書要不要變更。'))
   if(q.type==='max')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','',(q.proc?'製程 '+q.proc+' '+q.pname+'，':'')+'檔案裡沒有每月產出上限，所以沒辦法檢查有沒有超量。請放入廢清書，或在這一項的表格下方自己填。'))
-  if(q.type==='procdiff')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','','製程兩邊不一樣：再利用聯單寫 ',el('b','',q.ship.proc+' '+q.ship.pname),'，產出報在 ',el('b','',q.prod.map(p=>p.proc+' '+p.pname).join('、')),'。'),el('p','','請確認產出是不是報錯製程。確認前，這一項先不檢查。'))
-  if(q.type==='waiting')return el('div','card ask',el('h3','','有 '+q.list.length+' 張再利用聯單，過了清運日還沒確認'),el('ul','',...q.list.map(s=>el('li','',s.day+'　聯單 '+s.no+'　'+s.name))),el('p','','這些先不算進清運。如果其實已經清走，請聯絡清運公司確認，再重新下載再利用聯單放進來。'))
+  if(q.type==='procdiff')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','','製程兩邊不一樣：聯單寫 ',el('b','',q.ship.proc+' '+q.ship.pname),'，產出報在 ',el('b','',q.prod.map(p=>p.proc+' '+p.pname).join('、')),'。'),el('p','','請確認產出是不是報錯製程。確認前，這一項先不檢查。'))
+  if(q.type==='waiting')return el('div','card ask',el('h3','','有 '+q.list.length+' 張聯單，過了清運日還沒確認'),el('ul','',...q.list.map(s=>el('li','',s.day+'　聯單 '+s.no+'　'+s.name))),el('p','','這些先不算進清運。如果其實已經清走，請聯絡清運公司確認，再重新下載聯單放進來。'))
   if(q.type==='assign')return el('div','card ask',el('h3','',q.name+' '+q.code),el('p','','這個代碼有 '+q.procs.length+' 個製程，聯單上沒有寫是哪一個。請幫每張聯單選製程：'),
     ...q.list.map(s=>{const o=el('select','');o.append(new Option('請選製程',''));q.procs.forEach(p=>o.append(new Option(p.proc+' '+p.pname,p.proc)));o.value=opt.assign[s.id]||'';o.onchange=()=>{opt.assign[s.id]=o.value;render()};return el('label','pickrow',s.day+'　聯單 '+s.no+'　'+fmt(s.w)+TON,o)}))
   return el('div','card ask',el('h3','',q.name+' '+q.code),
@@ -742,8 +752,8 @@ function drawGroup(g,rows){
   const tb=el('tbody','')
   for(const x of rows){
     const cell=(k,label,v)=>{const b=btn(v,()=>showTip(g,x,k),'num '+(x.cell[k]||''));b.setAttribute('aria-label',label+' '+v+'，看說明');b.title=tipText(g,x,k).join('\n');const c=el('td',x.cell[k]||'',b);c.dataset.l=label;return c}
-    const adv=[...x.red,...x.say,...x.amber],td=el('td','adv',...(adv.length?adv.map((s,i)=>el('div',i<x.red.length?'r':i<x.red.length+x.say.length?'s':'y',s)):[el('div','g','填對了，不用改')]))
-    tb.append(el('tr','',el('td','mon',roc(x.m).replace('民國 ','')),cell('prev','上月剩下',x.b===null?'－':fmt(x.b)),cell('prod','本月產出',x.state==='wait'?'待申報':fmt(x.c)),cell('ship','聯單清走',x.d===null?'－':fmt(x.d)),cell('stock','月底暫存',x.state==='wait'?'待申報':fmt(x.a)),td))}
+    const adv=[...x.red,...x.say,...x.amber],td=el('td','adv',...(adv.length?adv.map((s,i)=>el('div',i<x.red.length?'r':i<x.red.length+x.say.length?'s':'y',s)):[el('div','g',x.state==='part'&&x.cb?'還沒有產出資料':x.c&&x.max===null?(x.state==='part'?'沒有上限可以比':'數字對得上，但沒有上限可以比'):'填對了，不用改')]))
+    tb.append(el('tr','',el('td','mon',roc(x.m).replace('民國 ','')),cell('prev','上月剩下',x.b===null?'－':fmt(x.b)),cell('prod','本月產出',x.state==='wait'?'待申報':x.state==='part'&&x.cb?'－':fmt(x.c)),cell('ship','聯單清走',x.d===null?'－':fmt(x.d)),cell('stock','月底暫存',x.state==='wait'?'待申報':x.state==='part'&&x.ab?'－':fmt(x.a)),td))}
   t.append(tb)
   const field=(kind,label,v,hint)=>{const i=el('input',''),m=el('span','r','');i.inputMode='decimal';i.placeholder=hint;i.value=v===null?'':fmt(v)
     i.onchange=()=>{const t=i.value.trim();if(t&&!/^\d{1,6}(\.\d{1,6})?$/.test(t)){m.textContent='請填數字，例如 5';return}setLimit(kind,g.key,t?Math.round(+t*Core.S):null)}
@@ -781,10 +791,10 @@ function drawTrial(g){
 
 function tipText(g,x,k){
   const out=[],eq=()=>'上月剩 '+fmt(x.b)+' ＋ 產出 '+fmt(x.c2)+' − 聯單 '+fmt(x.d)+' ＝ 月底剩 '+fmt(x.a2),ok=x.b!==null&&x.d!==null&&x.state!=='wait'
-  if(k==='prev'){out.push(x.b===null?'還沒檢查。':'從前面月份一路算過來的上月底數量：'+fmt(x.b)+TON)}
-  if(k==='prod'){out.push(x.cb?'原始資料沒有填，先用 0 算。':'申報的產出：'+fmt(x.c)+TON);if(x.max!==null)out.push('每月上限 '+fmt(x.max)+(x.avg!==null?'，平均 '+fmt(x.avg):'')+'。平均不是上限。');if(x.over&&x.max)out.push('超過上限 '+fmt(x.over)+'，多 '+(x.over/x.max*100).toFixed(1)+'%。')}
-  if(k==='ship'){out.push(x.d===null?'不在聯單查詢範圍。':x.d?'聯單清走 '+fmt(x.d)+TON+'，不能改。':'沒有聯單，當作沒有清走。');out.push(...x.ids);if(g.fromReport)out.push('聯單檔沒有這一項，數字取自勾稽表。')}
-  if(k==='stock')out.push(x.ab?'原始資料沒有填，先用 0 算。':x.az?'這個月的貯存有申報，但沒有列這一項，或是報了全店無貯存，所以是 0。':'申報的月底暫存：'+fmt(x.a)+TON)
+  if(k==='prev'){out.push(x.b===null?(x.state==='part'?'檔案還沒放齊，先不推算。':'還沒檢查。'):'從前面月份一路算過來的上月底數量：'+fmt(x.b)+TON)}
+  if(k==='prod'){out.push(x.cb&&x.state==='part'?'還沒放這個月的產出檔。':x.cb?'原始資料沒有填，先用 0 算。':'申報的產出：'+fmt(x.c)+TON);if(x.max!==null)out.push('每月上限 '+fmt(x.max)+(x.avg!==null?'，平均 '+fmt(x.avg):'')+'。平均不是上限。');if(x.over&&x.max)out.push('超過上限 '+fmt(x.over)+'，多 '+(x.over/x.max*100).toFixed(1)+'%。')}
+  if(k==='ship'){out.push(x.d===null?(x.state==='part'?'還沒放一般聯單。':'不在聯單查詢範圍。'):x.d?'聯單清走 '+fmt(x.d)+TON+'，不能改。':'沒有聯單，當作沒有清走。');out.push(...x.ids);if(g.fromReport)out.push('聯單檔沒有這一項，數字取自勾稽表。')}
+  if(k==='stock')out.push(x.ab&&x.state==='part'?'還沒放這個月的貯存檔。':x.ab?'原始資料沒有填，先用 0 算。':x.az?'這個月的貯存有申報，但沒有列這一項，或是報了全店無貯存，所以是 0。':'申報的月底暫存：'+fmt(x.a)+TON)
   if(ok)out.push(eq())
   return out}
 function showTip(g,x,k){
