@@ -114,7 +114,7 @@ td.red{background:#ffdfe2;color:var(--red)}td.amber{background:#fff0bf;color:var
 <label class="pickrow">聯單是從幾月查起？<select id="r1"></select></label><label class="pickrow">查到幾月？<select id="r2"></select></label><p class="soft">查全年就不用改。沒查到的月份不會當作 0。</p></details>
 <details><summary>檔案要去哪裡下載？</summary>
 <div class="box">
-<p>到 <a href="https://waste.moenv.gov.tw/RWD/" target="_blank" rel="noopener">事業廢棄物申報系統</a> 登入，查詢後下載 Excel。<b>下載後不要打開修改，直接放進來。</b></p>
+<p>到 <a href="https://waste.moenv.gov.tw/RWD/" target="_blank" rel="noopener">事業廢棄物申報系統</a> 登入，查詢後下載 Excel。<b>下載後不要打開修改，直接放進來。也不要用 email 寄，聯單檔常會被郵件系統刪掉內容。</b></p>
 <ol>
 <li><b>每月產出</b>：查「產出情形申報」，一個月下載一份。</li>
 <li><b>貯存</b>：進「廢棄物貯存情形申報」，按 <span class="key">申報查詢</span>，選 1 月到最近一個月，選 <span class="key">產生EXCEL檔</span>，再按 <span class="key">查詢</span>。</li>
@@ -141,7 +141,7 @@ td.red{background:#ffdfe2;color:var(--red)}td.amber{background:#fff0bf;color:var
 <p><b>貯存只報有剩的廢棄物。</b>全店都沒有剩，才按「本月無貯存」。</p>
 <p><b>產出超過上限，照實填，並通知總公司。</b>超過 10% 以上，要評估辦理廢清書變更。</p>
 </div></details>
-<footer><p>檔案只在你的電腦或手機上讀取，不會上傳，也不會替你送出申報。廢清書的上限只記在你自己的瀏覽器。</p><p>結果是依檔案試算，修改前請先核對磅單和現場紀錄。</p><p id="ver">第 18 版　2026/12/28</p></footer>
+<footer><p>檔案只在你的電腦或手機上讀取，不會上傳，也不會替你送出申報。廢清書的上限只記在你自己的瀏覽器。</p><p>結果是依檔案試算，修改前請先核對磅單和現場紀錄。</p><p id="ver">第 19 版　2026/12/28</p></footer>
 </main>
 
 <script id="core">
@@ -176,6 +176,9 @@ async function readRows(buf){
   if(b[0]===0xd0&&b[1]===0xcf)return readXls(buf)
   let enc=b[0]===0xff||b[1]===0?'utf-16le':'utf-8',html=new TextDecoder(enc).decode(b)
   if(enc==='utf-8'&&html.includes('\ufffd'))html=new TextDecoder('big5').decode(b)
+  // 聯單是網頁格式的 .xls，用 email 寄常被郵件系統換成一句說明文字，資料已經不在了
+  need(!(b.length<2000&&/attachment[^.]{0,40}(removed|deleted|blocked|stripped)|附件[^。]{0,30}(移除|刪除|封鎖)/i.test(html)),'裡面的資料已經被郵件或防毒系統刪掉了，只剩一句說明文字。請到申報系統重新下載，直接放進來，不要用 email 寄')
+  need(b.length>=300||/<table/i.test(html),'檔案幾乎是空的，沒有資料。請到申報系統重新下載')
   need(/<table/i.test(html),'這不是系統下載的 Excel 檔')
   return [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(r=>[...r[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c=>unesc(c[1].replace(/<[^>]*>/g,''))))}
 function unesc(s){return s.replace(/&#(x[0-9a-f]+|\d+);/gi,(_,n)=>String.fromCodePoint(/^x/i.test(n)?parseInt(n.slice(1),16):+n)).replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim()}
@@ -246,7 +249,9 @@ function readXls(buf){
   return rows}
 
 // 清運日期（日數），用來分辨「還沒到的預排」和「早就過了卻沒確認」
-const dayOf=v=>{const m=String(v??'').trim().match(/^(\d{2,4})\D+(\d{1,2})\D+(\d{1,2})(?!\d)/);return m?Date.UTC(+m[1]+(+m[1]<1000?1911:0),+m[2]-1,+m[3])/864e5:null}
+const dayText=v=>{const s=String(v??'').trim();if(!/^\d{5}(\.\d+)?$/.test(s))return s.split(' ')[0];const d=new Date(Math.round((+s-25569)*864e5));return d.getUTCFullYear()+'/'+(d.getUTCMonth()+1)+'/'+d.getUTCDate()} // 用 Excel 另存過的檔案，日期會變成序號
+const dayOf=v=>{const m=dayText(v).match(/^(\d{2,4})\D+(\d{1,2})\D+(\d{1,2})(?!\d)/);return m?Date.UTC(+m[1]+(+m[1]<1000?1911:0),+m[2]-1,+m[3])/864e5:null}
+const seq=x=>/^\d{1,4}$/.test(x)?x.padStart(5,'0'):x // 流水號 00001 另存後會變成 1
 const pad=x=>/^\d+$/.test(x)?String(x).padStart(6,'0'):String(x||'').trim()
 // 認出是哪一種檔案，轉成統一格式
 function parseFile(name,rows){
@@ -262,7 +267,7 @@ function parseFile(name,rows){
     for(const {r,at} of body){
       const same=r.join('|');if(seen.has(same))continue;seen.add(same)
       need(get(r,c.w),at+' 聯單沒有重量，請重新下載')
-      list.push({id:[get(r,c.org),get(r,c.y),get(r,c.no),get(r,c.code)].join('-'),no:get(r,c.no),org:get(r,c.org),site:get(r,c.site),m:monthOf(get(r,c.date),at),day:get(r,c.date).split(' ')[0],code:get(r,c.code),name:get(r,c.name),w:weight(get(r,c.w),at),ok:get(r,c.ok1)==='Y'&&get(r,c.ok2)==='Y',no2:get(r,c.ok1)==='N'||get(r,c.ok2)==='N',who:get(r,c.who)})}
+      list.push({id:[get(r,c.org),get(r,c.y),seq(get(r,c.no)),get(r,c.code)].join('-'),no:seq(get(r,c.no)),org:get(r,c.org),site:get(r,c.site),m:monthOf(get(r,c.date),at),day:dayText(get(r,c.date)),code:get(r,c.code),name:get(r,c.name),w:weight(get(r,c.w),at),ok:get(r,c.ok1)==='Y'&&get(r,c.ok2)==='Y',no2:get(r,c.ok1)==='N'||get(r,c.ok2)==='N',who:get(r,c.who)})}
     return {type:'ship',name,list,orgs:[...new Set(list.map(x=>x.org).filter(Boolean))],months:[...new Set(list.map(x=>x.m))]}}
   // 再利用聯單：廚餘、回收物等，在系統另一個地方下載，欄位和一般聯單不同
   if(head.includes('再利用者代碼')){
@@ -275,7 +280,7 @@ function parseFile(name,rows){
       // 編號＝管制編號＋民國年＋流水號，和一般聯單共用同一套號碼，所以用一樣的格式防止重複
       const full=get(r,c.no),k=full.match(/^([A-Z0-9]{8})(\d{3})(\d{5,})$/i),no=k?k[3]:full,ok1=get(r,c.ok1),ok2=get(r,c.ok2),code=get(r,c.code)
       need(full&&code,at+' 再利用聯單缺少編號或代碼，請重新下載')
-      const it={id:(k?k.slice(1).join('-'):full)+'-'+code,no,reuse:true,org:get(r,c.org),site:get(r,c.site),m:monthOf(get(r,c.date),at),dn:dayOf(get(r,c.date)),day:get(r,c.date).split(' ')[0],code,name:get(r,c.name),proc:get(r,c.proc)?pad(get(r,c.proc)):'',pname:get(r,c.pname),w:weight(get(r,c.w),at),ok:ok1==='Y'&&ok2==='Y',no2:ok1==='N'||ok2==='N',who:get(r,c.who)}
+      const it={id:(k?k.slice(1).join('-'):full)+'-'+code,no,reuse:true,org:get(r,c.org),site:get(r,c.site),m:monthOf(get(r,c.date),at),dn:dayOf(get(r,c.date)),day:dayText(get(r,c.date)),code,name:get(r,c.name),proc:get(r,c.proc)?pad(get(r,c.proc)):'',pname:get(r,c.pname),w:weight(get(r,c.w),at),ok:ok1==='Y'&&ok2==='Y',no2:ok1==='N'||ok2==='N',who:get(r,c.who)}
       if(!get(r,c.sent)&&!get(r,c.got)&&!ok1&&!ok2){wait.push(it);continue} // 先開好、還沒清走的聯單，重量只是預填
       need(get(r,c.w),at+' 再利用聯單沒有重量，請重新下載')
       list.push(it)}
